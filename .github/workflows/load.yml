@@ -1,0 +1,9 @@
+on: { push: { branches: [load-test] } }
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm init -y >/dev/null && npm i playwright >/dev/null && npx playwright install --with-deps chromium >/dev/null
+      - run: node load20.mjs
