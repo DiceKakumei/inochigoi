@@ -780,11 +780,11 @@ function settle() {
 function hostHears(way, m, first) {
   if (way === 'down') { if (!me && !first && m.h !== HOST_ID) taken = true; return; }
   if (!me || !m || typeof m.id !== 'string' || (m.id === me.id)) return;
-  if (m.a === 'hi') { share(); return; }
+  if (m.a === 'hi') { reply ||= setTimeout(() => { reply = 0; if (room && me) share(); }, 500); return; } // 大勢の生存確認が重なっても、返事は1回にまとめる
   const err = m.a === 'join' && m.v !== V ? OLD : act(room, m.id, m, false, Date.now());
   if (err) share({ no: { id: m.id, err } }); else settle();
 }
-let taken = false;
+let taken = false, reply = 0;
 async function host(code, name, again) {
   taken = false;
   if (!await open(code, true, hostHears)) throw '部屋の置き場所につながらない。通信を確かめて、もう一度押す。';
