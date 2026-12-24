@@ -72,6 +72,19 @@ button:disabled{opacity:.6;cursor:wait}
 .room b{font-size:22px;font-weight:800;overflow-wrap:anywhere}
 .lost{background:var(--red);color:var(--paper);padding:10px var(--edge);font-weight:800}
 
+/* 今の命乞い。使ったカードを全員に見せる */
+.stage{position:sticky;top:0;z-index:4;background:var(--ink);color:var(--paper);padding:12px var(--edge)}
+.now{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-height:46px;font-size:20px;font-weight:800}
+.now p{overflow-wrap:anywhere;line-height:1.4}
+.now .go{margin-left:auto;min-height:46px;padding:8px 22px;background:var(--gold);color:var(--ink);font-size:17px}
+select{min-height:46px;max-width:100%;padding:6px 12px;border:0;border-radius:0;background:var(--paper);color:var(--ink);font:800 19px/1.3 "Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif}
+.played{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:0;list-style:none}
+.played:empty{display:none}
+.played li{display:flex;flex-direction:column;margin-top:10px;padding:10px 18px 12px;background:var(--paper);color:var(--ink);font-size:19px;font-weight:800;line-height:1.4;overflow-wrap:anywhere;clip-path:polygon(0 4%,99% 0,100% 96%,1% 100%)}
+.played b{font-family:var(--title);font-weight:400;font-size:17px}
+.played .neta{background:var(--red);color:var(--paper)}
+.played .shibari{background:var(--gold)}
+
 main{flex:1;display:flex;flex-direction:column}
 main:focus{outline:none}
 .view{flex:1;padding:28px var(--edge) 36px}
@@ -91,16 +104,13 @@ button{font:800 19px/1.3 "Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic U
 .can{--bg:var(--paper);--fg:var(--ink);--cut:polygon(0 3%,98% 0,100% 97%,2% 100%)}
 .neta{--bg:var(--red);--fg:var(--paper);--cut:polygon(2% 0,100% 2.5%,98% 100%,0 98%)}
 .shibari{--bg:var(--gold);--fg:var(--ink);--cut:polygon(0 1%,99% 3%,100% 100%,1.5% 97%)}
-.card:has(.use input:checked){transform:translateY(-10px)}
+.card.used{transform:translateY(-10px)}
 .card .face{flex:1;display:flex;flex-direction:column}
 .say{flex:1;display:grid;align-content:center;padding:14px 0;font-size:25px;font-weight:800;line-height:1.5;text-wrap:balance}
-.use{display:flex;align-items:center;justify-content:center;gap:12px;min-height:54px;background:var(--paper);color:var(--ink);font-size:20px;font-weight:800;cursor:pointer;clip-path:polygon(1% 0,100% 5%,99% 100%,0 94%)}
-.use input{appearance:none;color:inherit;width:26px;height:26px;border:3px solid currentColor;display:grid;place-items:center}
-.use input:checked::after{content:"";width:16px;height:8px;border:solid currentColor;border-width:0 0 4px 4px;transform:translateY(-3px) rotate(-45deg)}
-.use input:focus-visible{outline:none}
-.use:focus-within:has(:focus-visible){outline:3px solid currentColor;outline-offset:-8px}
+.use{min-height:54px;background:var(--paper);color:var(--ink);font-size:20px;clip-path:polygon(1% 0,100% 5%,99% 100%,0 94%)}
 .can .use{background:var(--gold)}
-.use:has(:checked){background:var(--ink)!important;color:var(--paper)}
+.use:disabled{cursor:default}
+.used .use{background:var(--ink)!important;color:var(--paper);opacity:1}
 .dealt{animation:deal .32s cubic-bezier(.2,.8,.3,1)}
 @keyframes deal{from{transform:translateY(-36px) rotate(-5deg);opacity:0}}
 
@@ -139,6 +149,7 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:4px solid var(--in
 .note{min-height:28px;margin-top:6px;font-weight:800}
 .names{padding:0;list-style:none}
 .names li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:12px;min-height:48px;font-size:19px;font-weight:800;line-height:1.4}
+.names .pt{margin-left:12px;font-size:22px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
 .names .done{opacity:1;font-size:16px;background:var(--ink);color:var(--paper);padding:2px 10px}
 .verdict{position:relative;overflow:hidden;min-height:390px;padding:30px 34px;background:var(--red);color:var(--paper);display:flex;flex-direction:column;align-items:flex-start;gap:16px;clip-path:polygon(4% 0,100% 2%,98% 100%,0 98%)}
 .verdict svg{position:absolute;right:10px;bottom:-60px;height:330px;color:var(--ink)}
@@ -168,7 +179,7 @@ footer p{font-weight:800}
 .over h2{display:none}
 .clock{display:flex;align-items:baseline;gap:14px}
 .clock output{font-size:38px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;min-width:2.1em;white-space:nowrap}
-.track{position:relative;height:50px;background:var(--ink);clip-path:polygon(0 10%,99.5% 0,100% 92%,.6% 100%)}
+.track{position:relative;overflow:hidden;height:50px;background:var(--ink);clip-path:polygon(0 10%,99.5% 0,100% 92%,.6% 100%)}
 .swim{position:absolute;inset:0 150px 0 10px}
 .swim svg{position:absolute;left:0;top:5px;height:40px;transform:scaleX(-1);color:var(--paper)}
 .track .knife{position:absolute;right:10px;top:2px;height:46px;transform-origin:90% 50%;transform:rotate(14deg);transition:transform .15s}
@@ -184,9 +195,20 @@ dialog::backdrop{background:var(--ink);opacity:.8}
 dialog p{margin:10px 0 22px}
 dialog div{display:flex;flex-wrap:wrap;gap:10px}
 dialog .erase{background:var(--red)}
+#decide{width:min(640px,calc(100vw - 32px));max-width:none}
+dialog .choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+dialog .choices.two{grid-template-columns:1fr 1fr}
+.choice{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:76px;padding:12px;background:var(--gold);color:var(--ink);overflow-wrap:anywhere;clip-path:polygon(0 3%,99% 0,100% 97%,1% 100%)}
+.choice.sashimi{background:var(--red);color:var(--paper)}
+.choice span{font-size:16px}
+.choice svg{width:80%;max-width:200px}
+.two .choice{padding:22px 10px;font-size:26px}
+.slices{fill:none;stroke:var(--red);stroke-width:9}
+.choice:active{transform:scale(.97)}
 @media (hover:hover){
+  .choice:hover b,.use:enabled:hover{text-decoration:underline;text-underline-offset:5px}
   .go:hover{background:var(--gold);color:var(--ink)}
-  #v-boss .go:hover,.verdict .go:hover,.timer .go:hover{background:var(--paper);color:var(--ink)}
+  .now .go:hover,#v-boss .go:hover,.verdict .go:hover,.timer .go:hover{background:var(--paper);color:var(--ink)}
 }
 
 @media (max-width:1000px){
@@ -245,6 +267,14 @@ dialog .erase{background:var(--red)}
   .track .knife{height:32px;top:1px}
   .clock{gap:10px}
   .clock output{font-size:32px}
+  .timer h2{display:none}
+  .timer .text-btn{padding-inline:8px;font-size:17px}
+  .stage{padding:8px 16px}
+  .now{font-size:17px;min-height:40px}
+  .played{grid-template-columns:1fr;gap:5px}
+  .played li{flex-direction:row;gap:10px;margin-top:4px;padding:6px 14px;font-size:16px}
+  .played b{flex:none;font-size:15px;line-height:1.5}
+  .two .choice{font-size:21px}
   .timer .go{min-width:98px;min-height:48px;padding-inline:12px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -282,6 +312,10 @@ dialog .erase{background:var(--red)}
   <h1 translate="no"><ruby>命<rt>いのち</rt></ruby><span class="koi"><ruby>鯉<rt>ごい</rt></ruby></span><span class="game">ゲーム</span></h1>
 </header>
 
+<section class="stage" id="stage" aria-label="今の命乞い" hidden>
+  <div class="now"><select id="turn" aria-label="命乞いをする人"></select><p id="now" role="status"></p><button type="button" class="go" id="decideBtn"></button></div>
+  <ul class="played" id="played" aria-live="polite"></ul>
+</section>
 <div class="bar" id="bar" hidden>
 <nav aria-label="画面の切り替え"><ul>
   <li id="navHand"><a href="#hand">下っ端</a></li>
@@ -325,7 +359,7 @@ dialog .erase{background:var(--red)}
 
 <section class="view" id="v-hand" aria-labelledby="t-hand" hidden>
   <h2 id="t-hand">手札3枚で命乞いをする</h2>
-  <p class="lead">1人1分。3枚のうち2枚以上を使う。3枚全部使うと芸術点+1。</p>
+  <p class="lead">1人1分。3枚のうち2枚以上を使う。「使う」を押すと、カードの中身が全員の画面に出る。</p>
   <div class="cards">
     <article class="card can" aria-labelledby="t-can">
       <h3 id="t-can">できること</h3>
@@ -337,23 +371,22 @@ dialog .erase{background:var(--red)}
       <div class="face" id="skillFace" hidden>
         <button type="button" class="text-btn rewrite" id="rewrite">書き直す</button>
         <p class="say"></p>
-        <label class="use"><input type="checkbox" id="use-can">使った</label>
+        <button type="button" class="use" data-use="can" data-once>使う</button>
       </div>
     </article>
     <article class="card neta" data-kind="neta" aria-labelledby="t-neta">
       <h3 id="t-neta">ネタ</h3>
       <button type="button" class="back" data-once><svg viewBox="-134 -90 262 142" aria-hidden="true"><use href="#carp"/></svg>ネタを引く</button>
-      <div class="face" hidden><p class="say"></p><label class="use"><input type="checkbox" id="use-neta">使った</label></div>
+      <div class="face" hidden><p class="say"></p><button type="button" class="use" data-use="neta" data-once>使う</button></div>
     </article>
     <article class="card shibari" data-kind="shibari" aria-labelledby="t-shibari">
       <h3 id="t-shibari">縛り</h3>
       <button type="button" class="back" data-once style="--eye:var(--gold)"><svg viewBox="-134 -90 262 142" aria-hidden="true"><use href="#carp"/></svg>縛りを引く</button>
-      <div class="face" hidden><p class="say"></p><label class="use"><input type="checkbox" id="use-shibari">使った</label></div>
+      <div class="face" hidden><p class="say"></p><button type="button" class="use" data-use="shibari" data-once>使う</button></div>
     </article>
   </div>
   <div class="finish">
     <p id="handNote" role="status"></p>
-    <button type="button" class="go" id="useBtn" data-once>使ったカードを引き直す</button>
   </div>
 </section>
 
@@ -363,8 +396,8 @@ dialog .erase{background:var(--red)}
   <ul class="needs" id="needs" aria-live="polite"></ul>
   <div class="bossrow">
     <div><button type="button" class="go" id="needBtn" data-once></button><p id="needNote"></p></div>
-    <div><h3>全員の命乞いを聞いたら</h3>
-      <ul><li>一番よかったMVPを1人選び、理由を言う。</li><li>処刑する人を選ぶ。何人でもよく、MVPも処刑できる。</li></ul></div>
+    <div><h3>命乞いを聞いたら</h3>
+      <ul><li>1人終わるごとに、許すか刺身にするかを選ぶ。何人刺身にしてもよい。</li><li>全員終わったら、MVPを1人選んで理由を言う。刺身にした人も選べる。</li></ul></div>
   </div>
 </section>
 
@@ -395,10 +428,10 @@ dialog .erase{background:var(--red)}
       <li>くじで1人をボスに決める。</li>
       <li>ボスは悩みのカードを2枚引いて読み上げる。</li>
       <li>下っ端は1人1分で命乞いをする。3枚のうち2枚以上を使う。組み合わせは自由。</li>
-      <li>ボスは一番いい命乞いをしたMVPを1人選び、理由を言う。</li>
-      <li>ボスは処刑する人を選ぶ。何人でもよい。MVPも処刑できる。</li>
-      <li>使ったネタと縛りを山札の下に戻し、同じ種類を引く。できることは手元に残る。</li>
-      <li>処刑された人も復活する。まだボスをしていない人から次のボスを決める。</li>
+      <li>1人終わるごとに、ボスは許すか刺身（処刑）にするかを選ぶ。何人刺身にしてもよい。</li>
+      <li>全員終わったら、ボスは一番いい命乞いをしたMVPを1人選び、理由を言う。刺身にした人も選べる。</li>
+      <li>使ったネタと縛りは、次のラウンドで新しいカードに替わる。できることは手元に残る。</li>
+      <li>刺身になった人も復活する。まだボスをしていない人から次のボスを決める。</li>
     </ol>
     <p>全員がボスをやったら終了。最多得点の人が勝ち。</p></div>
     <div class="points"><h3>点数</h3>
@@ -407,7 +440,7 @@ dialog .erase{background:var(--red)}
         <tr><th scope="row">MVP</th><td>+1</td></tr>
         <tr><th scope="row">芸術点<br>3枚全部使った</th><td>+1</td></tr>
       </tbody></table>
-      <p>1ラウンド最高3点。点数は各自でメモする。</p></div>
+      <p>1ラウンド最高3点。点数は自動で数える。</p></div>
   </div>
 </section>
 </main>
@@ -421,8 +454,14 @@ dialog .erase{background:var(--red)}
 <section class="timer" id="timer" hidden aria-labelledby="t-timer">
   <div class="clock"><h2 id="t-timer">1人1分</h2><output id="clock" aria-live="off">1:00</output></div>
   <div class="track" aria-hidden="true"><div class="swim" id="swim"><svg viewBox="-134 -90 262 142"><use href="#carp"/></svg></div><svg class="knife" viewBox="0 0 150 60"><use href="#knife"/></svg></div>
-  <div class="btns" id="timerBtns"><button type="button" class="go" id="startBtn">開始</button><button type="button" class="text-btn" id="rewindBtn">戻す</button></div>
+  <div class="btns" id="timerBtns"><button type="button" class="go" id="startBtn">開始</button><button type="button" class="text-btn" id="endBtn">終わり</button><button type="button" class="text-btn" id="rewindBtn">戻す</button></div>
 </section>
+
+<dialog id="decide" aria-labelledby="t-decide">
+  <h2 id="t-decide"></h2>
+  <p id="decideText"></p>
+  <div class="choices" id="choices"></div>
+</dialog>
 
 <dialog id="ask" aria-labelledby="t-ask">
   <h2 id="t-ask"></h2>
@@ -523,7 +562,7 @@ const MAX = 20; // 縛りカードが20枚なので、1人1枚ずつ持てる人
 function fresh() {
   const deck = {};
   for (const k in CARDS) deck[k] = shuffled(CARDS[k].length);
-  return { deck, needs: [], players: [], boss: '', gone: [], timer: { left: 60000, end: 0 } };
+  return { deck, needs: [], players: [], boss: '', turn: '', last: '', mvp: '', gone: [], timer: { left: 60000, end: 0 } };
 }
 const clean = (v, max) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
 // 手元のカードを山札の一番下に戻し、上から n 枚引く
@@ -532,6 +571,30 @@ function swap(r, owner, kind, n) {
   owner[kind] = r.deck[kind].splice(0, n);
 }
 const timeLeft = (r, now) => (r.timer.end ? Math.max(0, r.timer.end - now) : r.timer.left);
+
+// 命乞いをする人（ボス以外）と、その中でまだ判定されていない最初の人
+const speakers = (r) => r.players.filter((p) => p.id !== r.boss);
+const nextTurn = (r) => (r.boss && speakers(r).find((p) => !p.verdict)?.id) || '';
+// ラウンドの場面。left は残り時間
+function phase(r, left) {
+  if (!r.boss || !speakers(r).length) return '';
+  if (r.mvp) return 'done';
+  if (!r.turn) return 'mvp';
+  return left > 0 ? 'talk' : 'judge';
+}
+// 前のラウンドまでの点 + 今のラウンドの点（芸術点・生き残り・MVP）
+const points = (r, p) => p.score + (p.used.length === 3) + (p.verdict === 'ok') + (r.mvp === p.id);
+// カードを使えるか。idle=タイマーがまだ動いていない。ほかの人の命乞いが始まっていたら待つ
+const canUse = (r, p, idle) => !!r.boss && p.id !== r.boss && !p.verdict && !r.mvp && (r.turn === p.id || idle);
+// ラウンドを閉じる。点をためて、使ったネタと縛りを引き直す
+function closeRound(r) {
+  r.players.forEach((p) => { p.score = points(r, p); });
+  r.players.forEach((p) => {
+    for (const k of ['neta', 'shibari']) if (p.used.includes(k)) swap(r, p, k, 1);
+    p.used = []; p.verdict = '';
+  });
+  r.mvp = r.last = r.turn = ''; r.timer = { left: 60000, end: 0 };
+}
 
 // 1つの操作を処理する。断るときは理由の文を返す
 function act(r, id, m, host, now) {
@@ -543,7 +606,8 @@ function act(r, id, m, host, now) {
     if (r.gone.includes(id)) return 'この部屋からは退室している。もう一度「入室する」を押す。';
     if (r.players.some((q) => q.name === name)) return '同じ名前の人がいる。区別できる名前にする。';
     if (r.players.length >= MAX) return `この部屋は満員（${MAX}人）。`;
-    r.players.push({ id, name, done: false, skill: '', neta: [], shibari: [], ack: 0 });
+    if (r.boss && !r.turn && !r.mvp) r.turn = id; // MVPを選ぶ前に入った人も命乞いできる
+    r.players.push({ id, name, done: false, skill: '', neta: [], shibari: [], used: [], verdict: '', score: 0, ack: 0 });
     return '';
   }
   if (m.a === 'leave' || (m.a === 'kick' && host)) {
@@ -553,6 +617,9 @@ function act(r, id, m, host, now) {
     r.players = r.players.filter((q) => q !== out);
     r.gone.push(out.id);
     if (r.boss === out.id) r.boss = '';
+    if (r.mvp === out.id) r.mvp = '';
+    if (r.last === out.id) r.last = '';
+    if (r.turn === out.id || !r.boss) { r.turn = nextTurn(r); r.timer = { left: 60000, end: 0 }; }
     return '';
   }
   if (!p && !host) return '';
@@ -563,36 +630,54 @@ function act(r, id, m, host, now) {
   const lead = host || r.boss === id;
   if (m.a === 'skill' && p && clean(m.text, 40)) p.skill = clean(m.text, 40);
   if (m.a === 'draw' && p && Array.isArray(m.kinds)) {
-    for (const k of ['neta', 'shibari']) if (m.kinds.includes(k)) swap(r, p, k, 1);
+    for (const k of ['neta', 'shibari']) if (m.kinds.includes(k) && !p.used.includes(k)) swap(r, p, k, 1);
   }
+  if (m.a === 'use' && p && canUse(r, p, !r.timer.end && r.timer.left === 60000) && !p.used.includes(m.kind)
+    && (m.kind === 'can' ? p.skill : ['neta', 'shibari'].includes(m.kind) && p[m.kind].length)) {
+    p.used.push(m.kind); r.turn = id; r.last = '';
+  }
+  if (m.a === 'turn' && lead && !(r.timer.end > now) && speakers(r).some((q) => q.id === m.who && !q.verdict)) {
+    r.turn = m.who; r.last = ''; r.timer = { left: 60000, end: 0 };
+  }
+  if (m.a === 'end' && lead && r.turn) r.timer = { left: 0, end: 0 };
+  if (m.a === 'judge' && lead && ['ok', 'sashimi'].includes(m.v)) {
+    const q = speakers(r).find((s) => s.id === m.who);
+    if (q && (q.verdict || r.turn === q.id)) { // 済んだ人は、判定の変更だけ
+      if (!q.verdict) { r.timer = { left: 60000, end: 0 }; r.last = q.id; }
+      q.verdict = m.v;
+      if (r.turn === q.id) r.turn = nextTurn(r);
+    }
+  }
+  if (m.a === 'mvp' && lead && !r.turn && speakers(r).some((q) => q.id === m.who)) r.mvp = m.who;
   if (m.a === 'needs' && lead) swap(r, r, 'needs', 2);
-  if (m.a === 'go' && lead) {
+  if (m.a === 'go' && lead && !(r.boss && (!r.turn || !timeLeft(r, now)))) {
     const left = timeLeft(r, now);
+    r.last = '';
     r.timer = r.timer.end > now ? { left, end: 0 } : { left: 0, end: now + (left || 60000) };
   }
   if (m.a === 'rewind' && lead) r.timer = { left: 60000, end: 0 };
   if (m.a === 'pick' && host) { // まだボスをしていない人から1人
     const rest = r.players.filter((q) => !q.done);
-    if (rest.length) { const q = rest[rand(rest.length)]; q.done = true; r.boss = q.id; }
+    if (rest.length) { closeRound(r); const q = rest[rand(rest.length)]; q.done = true; r.boss = q.id; r.turn = nextTurn(r); }
   }
-  if (m.a === 'again' && host) { r.players.forEach((q) => { q.done = false; }); r.boss = ''; }
+  if (m.a === 'again' && host) { closeRound(r); r.players.forEach((q) => { q.done = false; }); r.boss = ''; }
   if (m.a === 'reset' && host) {
     const n = fresh();
     n.gone = r.gone;
-    n.players = r.players.map((q) => ({ ...q, done: false, skill: '', neta: [], shibari: [] }));
+    n.players = r.players.map((q) => ({ ...q, done: false, skill: '', neta: [], shibari: [], used: [], verdict: '', score: 0 }));
     Object.assign(r, n);
   }
   return '';
 }
 // 参加者に送る形。山札の順番は入れない。時計のずれを避けるため、残り時間で送る
 function view(r, now) {
-  return { players: r.players, boss: r.boss, needs: r.needs, timer: { left: timeLeft(r, now), on: r.timer.end > now } };
+  return { players: r.players, boss: r.boss, turn: r.turn, last: r.last, mvp: r.mvp, needs: r.needs, timer: { left: timeLeft(r, now), on: r.timer.end > now } };
 }
 // 保存データが壊れていないか（全カードが1枚ずつ、手札の枚数）
 function valid(r) {
   try {
-    return Array.isArray(r.gone) && typeof r.boss === 'string' && typeof r.timer.left === 'number' && [0, 2].includes(r.needs.length)
-      && r.players.every((p) => typeof p.name === 'string' && p.neta.length < 2 && p.shibari.length < 2)
+    return Array.isArray(r.gone) && [r.boss, r.turn, r.last, r.mvp].every((v) => typeof v === 'string') && typeof r.timer.left === 'number' && [0, 2].includes(r.needs.length)
+      && r.players.every((p) => typeof p.name === 'string' && typeof p.score === 'number' && typeof p.verdict === 'string' && Array.isArray(p.used) && p.neta.length < 2 && p.shibari.length < 2)
       && Object.keys(CARDS).every((k) => {
         const all = [...r.deck[k], ...(k === 'needs' ? r.needs : r.players.flatMap((p) => p[k]))].sort((a, b) => a - b);
         return all.length === CARDS[k].length && all.every((v, i) => v === i);
@@ -795,7 +880,7 @@ function leaveScreen() {
   $('entry').hidden = false; $('lost').hidden = true;
   for (const id of ['bar', 'foot', 'timer']) $(id).hidden = true;
   views.forEach((v) => { $('v-' + v).hidden = true; });
-  boxes.forEach((b) => { b.checked = false; }); $('skill').value = '';
+  $('skill').value = ''; $('stage').hidden = true; opened = ''; if ($('decide').open) $('decide').close();
   clearInterval(ticking); ticking = 0;
   $('hostCode').value = suggest();
   $('joinErr').textContent = $('hostErr').textContent = '';
@@ -851,12 +936,13 @@ function changed(k, v) {
 }
 function render() {
   if (!S) return;
-  route(); renderHand(); renderNeeds(); renderPick(); syncTimer();
+  route(); syncTimer(); renderStage(); renderHand(); renderNeeds(); renderPick();
 }
 
 /* 下っ端 */
 const cardOf = (kind) => document.querySelector(`[data-kind=${kind}]`);
-const boxes = ['can', ...kinds].map((k) => $('use-' + k));
+const NAMES = { can: 'できること', neta: 'ネタ', shibari: '縛り' };
+const cardText = (p, k) => (k === 'can' ? p.skill : CARDS[k][p[k][0]]);
 let editing = false;
 
 function renderHand() {
@@ -875,23 +961,33 @@ function renderHand() {
     card.querySelector('.back').hidden = has;
     card.querySelector('.face').hidden = !has;
     put(card.querySelector('.say'), has ? CARDS[k][p[k][0]] : '');
-    $('use-' + k).checked = false;
     if (how === 'diff' && has) deal(card);
   }
   renderUse();
 }
 const missing = (p) => [!p.skill || editing, !p.neta.length, !p.shibari.length].filter(Boolean).length;
 function renderUse() {
-  const p = self(), n = boxes.filter((b) => b.checked).length, miss = missing(p);
-  $('useBtn').hidden = miss > 1;
+  const p = self(), n = p.used.length, miss = missing(p), turn = nameOf(S.turn), free = canUse(S, p, !S.timer.on && S.timer.left === 60000);
+  document.querySelectorAll('[data-use]').forEach((b) => {
+    const done = p.used.includes(b.dataset.use);
+    b.disabled = done || !free;
+    b.textContent = done ? '使った' : '使う';
+    b.closest('.card').classList.toggle('used', done);
+  });
+  $('rewrite').hidden = p.used.includes('can');
   $('handNote').textContent =
-    n === 3 ? '3枚全部使った。芸術点+1。'
+    miss ? `あと${miss}枚で手札がそろう。`
+    : !S.boss ? 'ボスが決まると、カードを使える。'
+    : S.boss === p.id ? '今はあなたがボス。手札は次のラウンドから使う。'
+    : p.verdict === 'ok' ? '許された。生き残りで+1。'
+    : p.verdict ? '刺身になった。次のラウンドで復活する。'
+    : !free ? `今は${turn}の番。`
+    : n === 3 ? '3枚全部使った。芸術点+1。'
     : n === 2 ? '2枚使った。もう1枚使うと芸術点+1。'
     : n === 1 ? '1枚使った。あと1枚は使う。'
-    : miss ? `あと${miss}枚で手札がそろう。`
-    : '命乞いが終わったら、使ったカードの「使った」を押す。';
+    : '自分の番に、使うカードの「使う」を押す。';
 }
-boxes.forEach((b) => b.addEventListener('change', renderUse));
+document.querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => doIt({ a: 'use', kind: b.dataset.use })));
 
 $('skillForm').addEventListener('submit', (e) => {
   e.preventDefault();
@@ -900,21 +996,87 @@ $('skillForm').addEventListener('submit', (e) => {
   editing = false; doIt({ a: 'skill', text: v });
 });
 $('rewrite').addEventListener('click', () => {
-  editing = true; $('use-can').checked = false; $('skill').value = self().skill; renderHand(); $('skill').focus();
+  editing = true; $('skill').value = self().skill; renderHand(); $('skill').focus();
 });
 for (const k of kinds) cardOf(k).querySelector('.back').addEventListener('click', () => doIt({ a: 'draw', kinds: [k] }));
-$('useBtn').addEventListener('click', () => {
-  const n = boxes.filter((b) => b.checked).length;
-  if (n < 2) { $('handNote').textContent = '使ったカードを2枚以上選んでから押す。'; return; }
-  const used = kinds.filter((k) => $('use-' + k).checked);
-  boxes.forEach((b) => { b.checked = false; });
-  doIt({ a: 'draw', kinds: used });
-  $('handNote').textContent = (n === 3 ? '芸術点+1。' : '')
-    + used.map((k) => ({ neta: 'ネタ', shibari: '縛り' })[k]).join('と') + 'を引き直した。';
-});
+
+/* 今の命乞い。どの画面を開いていても、全員の上に出る */
+const nameOf = (id) => S.players.find((p) => p.id === id)?.name || '';
+const withPoints = (id) => { const p = S.players.find((q) => q.id === id); return p ? `${p.name}（${points(S, p)}点）` : ''; };
+const leads = () => isHost() || S.boss === me.id;
+const winners = () => { const top = Math.max(...S.players.map((p) => points(S, p))); return `優勝は${S.players.filter((p) => points(S, p) === top).map((p) => p.name).join('と')}、${top}点。`; };
+let opened = '';
+function renderStage() {
+  const at = phase(S, left), lead = leads(), last = S.players.find((p) => p.id === S.last);
+  $('stage').hidden = !at;
+  if (!at) { if ($('decide').open) $('decide').close(); opened = ''; return; }
+  const pickTurn = lead && at === 'talk' && !S.timer.on;
+  $('turn').hidden = !pickTurn;
+  const waiters = speakers(S).filter((p) => !p.verdict);
+  if (pickTurn && changed('turn', [S.turn, waiters.map((p) => [p.id, withPoints(p.id)])])) {
+    $('turn').replaceChildren(...waiters.map((p) => new Option(withPoints(p.id), p.id)));
+    $('turn').value = S.turn;
+  }
+  const said = last ? `${last.name}は${last.verdict === 'ok' ? '許された' : '刺身になった'}。` : '';
+  const text =
+    at === 'talk' ? said + (pickTurn ? (said ? '次はこの人の番。' : 'の番。') : S.turn === me.id ? `${said ? '次は' : ''}あなたの番。` : `${said ? '次は' : ''}${withPoints(S.turn)}の番。`)
+    : at === 'judge' ? `${withPoints(S.turn)}の命乞いが終わった。${S.boss === me.id ? '' : 'ボスが決めている…'}`
+    : at === 'mvp' ? `${said}全員の命乞いが終わった。${S.boss === me.id ? '' : 'ボスがMVPを選んでいる…'}`
+    : `MVPは${withPoints(S.mvp)}。${S.players.every((p) => p.done) ? winners() : '次のボスは、ホストが「部屋」のくじで決める。'}`;
+  if ($('now').textContent !== text) $('now').textContent = text;
+  const mine = S.boss === me.id;
+  $('decideBtn').hidden = !lead || (at === 'talk' && !last);
+  $('decideBtn').textContent = at === 'talk' ? '判定を変える' : at === 'done' ? 'MVPを選び直す' : at === 'judge' ? (mine ? '許すか刺身か決める' : '代わりに決める') : mine ? 'MVPを選ぶ' : '代わりに選ぶ';
+  // 使ったカードは、種類と中身を出す。MVPが決まったら、その人のカードを出す
+  const who = S.players.find((p) => p.id === (at === 'done' ? S.mvp : S.turn)), cards = who ? who.used.map((k) => [k, cardText(who, k)]) : [];
+  const how = changed('played', [who?.id, cards]);
+  if (how) {
+    const same = $('played').dataset.who === who?.id, before = same ? $('played').children.length : 0;
+    $('played').dataset.who = who?.id || '';
+    $('played').replaceChildren(...cards.map(([k, t]) => {
+      const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
+      li.className = k; b.textContent = NAMES[k]; s.textContent = t; li.append(b, s); return li;
+    }));
+    if (how === 'diff' && at === 'talk') [...$('played').children].slice(before).forEach(deal);
+  }
+  // ボスには、0秒になったときと全員終わったときに、選ぶ画面を自動で出す
+  const key = at === 'judge' ? 'judge' + S.turn : at === 'mvp' ? 'mvp' : '';
+  if (key !== opened) {
+    opened = key;
+    if ($('decide').open) $('decide').close();
+    if (key && mine) openDecide();
+  }
+}
+function openDecide() {
+  const at = phase(S, left), id = at === 'judge' ? S.turn : S.last, box = $('choices');
+  const choice = (label, note, svg, cls, m) => {
+    const b = document.createElement('button'), l = document.createElement('b'), s = document.createElement('span');
+    b.type = 'button'; b.className = 'choice ' + cls; b.innerHTML = svg; l.textContent = label; s.textContent = note;
+    b.append(l, s); b.addEventListener('click', () => { $('decide').close(); doIt(m); }); return b;
+  };
+  if (at === 'judge' || at === 'talk') {
+    const p = S.players.find((q) => q.id === id);
+    if (!p) return;
+    $('t-decide').textContent = `${p.name}を許すか、刺身にするか`;
+    $('decideText').textContent = `使ったカードは${p.used.length}枚。${p.used.length < 2 ? '2枚に足りない。' : p.used.length === 3 ? '3枚全部で芸術点+1。' : ''}`;
+    const carp = '<svg viewBox="-134 -90 262 142" aria-hidden="true"><use href="#carp"/></svg>';
+    box.className = 'choices two';
+    box.replaceChildren(
+      choice('許す', '生き残りで+1', carp, 'ok', { a: 'judge', who: id, v: 'ok' }),
+      choice('刺身にする', '次のラウンドで復活', '<svg viewBox="-134 -90 262 142" aria-hidden="true"><use href="#carp"/><path class="slices" d="M-62-90-78 60M-22-90-38 60M18-90 2 60M58-90 42 60"/></svg>', 'sashimi', { a: 'judge', who: id, v: 'sashimi' }));
+  } else {
+    $('t-decide').textContent = '一番よかった命乞いは誰か';
+    $('decideText').textContent = 'MVPを1人選び、理由を言う。MVPは+1。';
+    box.className = 'choices';
+    box.replaceChildren(...speakers(S).map((p) => choice(withPoints(p.id), p.verdict === 'ok' ? '許された' : '刺身', '', p.verdict, { a: 'mvp', who: p.id })));
+  }
+  $('decide').showModal();
+}
+$('decideBtn').addEventListener('click', openDecide);
+$('turn').addEventListener('change', () => doIt({ a: 'turn', who: $('turn').value }));
 
 /* ボス */
-const bossName = () => S.players.find((p) => p.id === S.boss)?.name || '';
+const bossName = () => nameOf(S.boss);
 function renderNeeds() {
   const hand = S.needs, lead = isHost() || S.boss === me.id, how = changed('needs', hand);
   if (how) {
@@ -938,12 +1100,14 @@ $('needBtn').addEventListener('click', () => doIt({ a: 'needs' }));
 
 /* 部屋とボス決め */
 function renderPick() {
-  const how = changed('pick', [S.boss, S.players.map((p) => [p.id, p.name, p.done])]);
+  const how = changed('pick', [S.boss, S.mvp, S.players.map((p) => [p.id, p.name, p.done, p.verdict, points(S, p)])]);
   if (!how) return;
   $('names').replaceChildren(...S.players.map((p) => {
     const li = document.createElement('li'), name = document.createElement('span'), mark = document.createElement('span');
     name.textContent = p.name + (p.id === me.id ? '（自分）' : '');
-    if (p.done) { mark.className = 'done'; mark.textContent = p.id === S.boss ? '今のボス' : 'ボス済み'; }
+    const score = document.createElement('b'); score.className = 'pt'; score.textContent = points(S, p) + '点'; name.append(score);
+    mark.textContent = p.id === S.boss ? '今のボス' : p.id === S.mvp ? 'MVP' : p.verdict === 'ok' ? '許された' : p.verdict ? '刺身' : p.done ? 'ボス済み' : '';
+    if (mark.textContent) mark.className = 'done';
     li.append(name, mark);
     if (isHost() && p.id !== me.id) {
       const del = document.createElement('button');
@@ -962,14 +1126,18 @@ function renderPick() {
   $('who').textContent = bossName();
   $('what').textContent =
     !total ? '参加者を待っている。'
-    : finished ? '全員がボスをやった。最多得点の人が勝ち。'
+    : finished && S.mvp ? '全員がボスをやった。\n' + winners()
+    : finished && S.boss ? '今のボス。\n最後のラウンド。'
     : (S.boss ? (S.boss === me.id ? 'あなたがボス。\n' : '今のボス。\n') : '') + `まだの人は${rest}人。`;
   $('pickBtn').hidden = !isHost() || !rest;
   $('againBtn').hidden = !isHost() || !finished;
   if (how === 'diff' && S.boss && changed('boss', S.boss)) deal($('who'));
 }
-$('pickBtn').addEventListener('click', () => { hostDo({ a: 'pick' }); if ($('pickBtn').hidden) $('againBtn').focus(); });
-$('againBtn').addEventListener('click', () => { hostDo({ a: 'again' }); $('pickBtn').focus(); });
+// ラウンドの途中で次へ進むときだけ確かめる
+const nextRound = (fn) => (S.boss && !S.mvp && S.players.some((p) => p.used.length || p.verdict)
+  ? confirmDo('MVPを選ばずに次へ進みますか？', 'このラウンドは、ここまでの点数だけが入ります。', '次へ進む', fn) : fn());
+$('pickBtn').addEventListener('click', () => nextRound(() => { hostDo({ a: 'pick' }); if ($('pickBtn').hidden) $('againBtn').focus(); }));
+$('againBtn').addEventListener('click', () => nextRound(() => { hostDo({ a: 'again' }); $('pickBtn').focus(); }));
 
 // 連打で2回引いてしまうのを防ぐ
 document.addEventListener('click', (e) => {
@@ -980,14 +1148,15 @@ document.addEventListener('click', (e) => {
 let left = 60000, end = 0, ticking = 0;
 function paintTimer() {
   const s = Math.ceil(left / 1000), over = s === 0;
-  $('clock').textContent = over ? '時間切れ' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  $('clock').setAttribute('aria-live', over ? 'assertive' : 'off');
+  $('clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   $('swim').style.transform = `translateX(${(1 - s / 60) * 100}%)`;
   $('timer').classList.toggle('over', over);
   $('timer').classList.toggle('running', !!ticking);
+  $('startBtn').disabled = $('endBtn').disabled = !!S.boss && (over || !S.turn);
+  $('endBtn').hidden = !S.boss;
   $('startBtn').textContent = ticking ? '止める' : '開始';
 }
-function tick() { left = Math.max(0, end - Date.now()); if (!left) { clearInterval(ticking); ticking = 0; } paintTimer(); }
+function tick() { left = Math.max(0, end - Date.now()); if (!left) { clearInterval(ticking); ticking = 0; S.timer = { left: 0, on: false }; renderStage(); } paintTimer(); }
 function syncTimer() {
   $('timerBtns').hidden = !(isHost() || S.boss === me.id);
   clearInterval(ticking); ticking = 0;
@@ -996,6 +1165,7 @@ function syncTimer() {
   paintTimer();
 }
 $('startBtn').addEventListener('click', () => doIt({ a: 'go' }));
+$('endBtn').addEventListener('click', () => doIt({ a: 'end' }));
 $('rewindBtn').addEventListener('click', () => doIt({ a: 'rewind' }));
 
 /* 確認してから行う操作 */
@@ -1006,7 +1176,7 @@ function confirmDo(title, text, yes, fn) {
 }
 $('ask').addEventListener('close', () => { if ($('ask').returnValue === 'yes') onYes(); });
 $('resetBtn').addEventListener('click', () => confirmDo('全部を最初に戻しますか？',
-  '全員のできること、引いたカード、ボス済みの印が消えます。部屋の人は残ります。元には戻せません。', '最初に戻す', () => hostDo({ a: 'reset' })));
+  '全員のできること、引いたカード、点数、ボス済みの印が消えます。部屋の人は残ります。元には戻せません。', '最初に戻す', () => hostDo({ a: 'reset' })));
 $('leaveBtn').addEventListener('click', () => (isHost()
   ? confirmDo('部屋を閉じますか？', '参加者は全員、入口の画面に戻ります。', '部屋を閉じる', async () => {
     keep(localStorage, HOST, null); await erase(''); leaveScreen();
