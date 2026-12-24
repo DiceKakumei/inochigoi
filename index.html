@@ -628,7 +628,7 @@ function act(r, id, m, host, now) {
     if (!(m.m > p.ack)) return '';
     p.ack = m.m;
   }
-  const lead = host || r.boss === id;
+  const lead = !!r.boss && r.boss === id; // 悩み・タイマー・判定・MVPはボスだけ
   if (m.a === 'skill' && p && clean(m.text, 40)) p.skill = clean(m.text, 40);
   if (m.a === 'draw' && p && Array.isArray(m.kinds)) {
     for (const k of ['neta', 'shibari']) if (m.kinds.includes(k) && !p.used.includes(k)) swap(r, p, k, 1);
@@ -651,10 +651,10 @@ function act(r, id, m, host, now) {
   }
   if (m.a === 'mvp' && lead && !r.turn && speakers(r).some((q) => q.id === m.who)) r.mvp = m.who;
   if (m.a === 'needs' && lead) swap(r, r, 'needs', 2);
-  if (m.a === 'go' && lead && !(r.boss && (!r.turn || !timeLeft(r, now)))) {
+  if (m.a === 'go' && lead && r.turn && timeLeft(r, now)) {
     const left = timeLeft(r, now);
     r.last = '';
-    r.timer = r.timer.end > now ? { left, end: 0 } : { left: 0, end: now + (left || 60000) };
+    r.timer = r.timer.end > now ? { left, end: 0 } : { left: 0, end: now + left };
   }
   if (m.a === 'rewind' && lead) r.timer = { left: 60000, end: 0 };
   if (m.a === 'pick' && host) { // まだボスをしていない人から1人
@@ -986,7 +986,7 @@ function renderUse() {
   $('rewrite').hidden = p.used.includes('can');
   $('handNote').textContent =
     miss ? `あと${miss}枚で手札がそろう。`
-    : !S.boss ? 'ボスが決まると、カードを使える。'
+    : !S.boss ? '先にボスを決める。決まると、カードを使える。'
     : S.boss === p.id ? '今はあなたがボス。手札は次のラウンドから使う。'
     : p.verdict === 'ok' ? '許された。生き残りで+1。'
     : p.verdict ? '刺身になった。次のラウンドで復活する。'
@@ -1012,13 +1012,20 @@ for (const k of kinds) cardOf(k).querySelector('.back').addEventListener('click'
 /* 今の命乞い。どの画面を開いていても、全員の上に出る */
 const nameOf = (id) => S.players.find((p) => p.id === id)?.name || '';
 const withPoints = (id) => { const p = S.players.find((q) => q.id === id); return p ? `${p.name}（${points(S, p)}点）` : ''; };
-const leads = () => isHost() || S.boss === me.id;
+const leads = () => S.boss === me.id;
 const winners = () => { const top = Math.max(...S.players.map((p) => points(S, p))); return `優勝は${S.players.filter((p) => points(S, p) === top).map((p) => p.name).join('と')}、${top}点。`; };
 let opened = '';
 function renderStage() {
   const at = phase(S, left), lead = leads(), last = S.players.find((p) => p.id === S.last);
-  $('stage').hidden = !at;
-  if (!at) { if ($('decide').open) $('decide').close(); opened = ''; return; }
+  $('stage').hidden = false;
+  if (!at) {
+    if ($('decide').open) $('decide').close();
+    opened = ''; $('turn').hidden = true; $('played').replaceChildren(); delete shown.played;
+    const text = S.boss ? '参加者を待っている。' : isHost() ? '先にボスを決める。' : '先にボスを決める。くじはホストが引く。';
+    if ($('now').textContent !== text) $('now').textContent = text;
+    $('decideBtn').hidden = !!S.boss || !isHost(); $('decideBtn').textContent = 'くじへ進む';
+    return;
+  }
   const pickTurn = lead && at === 'talk' && !S.timer.on;
   $('turn').hidden = !pickTurn;
   const waiters = speakers(S).filter((p) => !p.verdict);
@@ -1035,7 +1042,7 @@ function renderStage() {
   if ($('now').textContent !== text) $('now').textContent = text;
   const mine = S.boss === me.id;
   $('decideBtn').hidden = !lead || (at === 'talk' && !last);
-  $('decideBtn').textContent = at === 'talk' ? '判定を変える' : at === 'done' ? 'MVPを選び直す' : at === 'judge' ? (mine ? '許すか刺身か決める' : '代わりに決める') : mine ? 'MVPを選ぶ' : '代わりに選ぶ';
+  $('decideBtn').textContent = at === 'talk' ? '判定を変える' : at === 'done' ? 'MVPを選び直す' : at === 'judge' ? '許すか刺身か決める' : 'MVPを選ぶ';
   // 使ったカードは、名前と種類と中身を出す。次の人が使うまでは、判定が終わった人のカードを残す
   const who = S.players.find((p) => p.id === (at === 'done' ? S.mvp : S.last || S.turn)), cards = who ? who.used.map((k) => [k, cardText(who, k)]) : [];
   const how = changed('played', [who?.id, cards]);
@@ -1081,13 +1088,16 @@ function openDecide() {
   }
   $('decide').showModal();
 }
-$('decideBtn').addEventListener('click', openDecide);
+$('decideBtn').addEventListener('click', () => {
+  if (S.boss) { openDecide(); return; }
+  location.hash = '#pick'; route(); ($('pickBtn').hidden ? $('againBtn') : $('pickBtn')).focus();
+});
 $('turn').addEventListener('change', () => doIt({ a: 'turn', who: $('turn').value }));
 
 /* ボス */
 const bossName = () => nameOf(S.boss);
 function renderNeeds() {
-  const hand = S.needs, lead = isHost() || S.boss === me.id, how = changed('needs', hand);
+  const hand = S.needs, lead = leads(), how = changed('needs', hand);
   if (how) {
     $('needs').replaceChildren(...[0, 1].map((i) => {
       const li = document.createElement('li');
@@ -1102,7 +1112,7 @@ function renderNeeds() {
   }
   $('needBtn').hidden = !lead;
   $('needBtn').textContent = hand.length ? '次の2枚を引く' : '悩みを2枚引く';
-  $('needNote').textContent = !lead ? (S.boss ? `今のボスは${bossName()}。カードはボスが引く。` : 'ボスはまだ決まっていない。')
+  $('needNote').textContent = !lead ? (S.boss ? `今のボスは${bossName()}。カードはボスが引く。` : '先にボスを決める。くじはホストが「部屋」の画面で引く。')
     : hand.length ? '今の2枚は山札の一番下に戻る。' : '引いたカードは、部屋の全員の画面に出る。';
 }
 $('needBtn').addEventListener('click', () => doIt({ a: 'needs' }));
@@ -1142,7 +1152,7 @@ function renderPick() {
     !total ? '参加者を待っている。'
     : finished && S.mvp ? '全員がボスをやった。\n' + winners()
     : finished && S.boss ? '今のボス。\n最後のラウンド。'
-    : (S.boss ? (S.boss === me.id ? 'あなたがボス。\n' : '今のボス。\n') : '') + `まだの人は${rest}人。`;
+    : (S.boss ? (S.boss === me.id ? 'あなたがボス。\n' : '今のボス。\n') : '先にボスを決める。\n') + `まだの人は${rest}人。`;
   $('pickBtn').hidden = !isHost() || !rest;
   $('againBtn').hidden = !isHost() || !finished;
   if (how === 'diff' && S.boss && changed('boss', S.boss)) deal($('who'));
@@ -1158,7 +1168,7 @@ document.addEventListener('click', (e) => {
   if (e.detail > 1 && e.target.closest('[data-once]')) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 
-/* タイマー。ホストかボスが動かし、全員に同じ残り時間を出す */
+/* タイマー。ボスだけが動かし、全員に同じ残り時間を出す */
 let left = 60000, end = 0, ticking = 0;
 function paintTimer() {
   const s = Math.ceil(left / 1000), over = s === 0;
@@ -1166,13 +1176,12 @@ function paintTimer() {
   $('swim').style.transform = `translateX(${(1 - s / 60) * 100}%)`;
   $('timer').classList.toggle('over', over);
   $('timer').classList.toggle('running', !!ticking);
-  $('startBtn').disabled = $('endBtn').disabled = !!S.boss && (over || !S.turn);
-  $('endBtn').hidden = !S.boss;
+  $('startBtn').disabled = $('endBtn').disabled = over || !S?.turn;
   $('startBtn').textContent = ticking ? '止める' : '開始';
 }
 function tick() { left = Math.max(0, end - Date.now()); if (!left) { clearInterval(ticking); ticking = 0; S.timer = { left: 0, on: false }; renderStage(); } paintTimer(); }
 function syncTimer() {
-  $('timerBtns').hidden = !(isHost() || S.boss === me.id);
+  $('timerBtns').hidden = !leads();
   clearInterval(ticking); ticking = 0;
   left = S.timer.left; end = Date.now() + left;
   if (S.timer.on) ticking = setInterval(tick, 200);
