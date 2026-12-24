@@ -718,10 +718,11 @@ async function host(code, name, again) {
 }
 
 /* 参加者 */
-let seen = 0, heard = 0, queue = [], waiting = null, stamp = 0;
+const NO_ROOM = 'そのIDの部屋が見つからない。IDと、ホストが部屋を開いているかを確かめる。';
+let noRoom = false, seen = 0, heard = 0, queue = [], waiting = null, stamp = 0;
 function guestHears(way, m) {
   if (way !== 'down') return;
-  if (!m) { if (me) eject('ホストが部屋を閉じた。'); return; }
+  if (!m) { if (me) eject('ホストが部屋を閉じた。'); else { noRoom = true; waiting?.fail(NO_ROOM); } return; }
   if (m.no && m.no.id === waiting?.id) { waiting.fail(m.no.err); return; }
   if (!(m.n > seen)) return;
   const mine = m.s.players.find((p) => p.id === (me || waiting)?.id);
@@ -732,14 +733,15 @@ function guestHears(way, m) {
   render();
 }
 async function join(code, name, id) {
-  seen = 0; queue = [];
+  seen = 0; queue = []; noRoom = false;
   if (!await open(code, false, guestHears)) throw '部屋の置き場所につながらない。通信を確かめて、もう一度押す。';
+  if (noRoom) throw NO_ROOM;
   try {
     await new Promise((done, fail) => {
       waiting = { id, done, fail };
       const ask = () => send('up', { a: 'join', id, name });
       ask(); waiting.tick = setInterval(ask, 1500);
-      setTimeout(fail, 9000, 'そのIDの部屋が見つからない。IDと、ホストが部屋を開いているかを確かめる。');
+      setTimeout(fail, 9000, NO_ROOM);
     });
   } catch (e) { erase('/up/' + id); throw e; } finally { clearInterval(waiting.tick); waiting = null; }
   me = { role: 'guest', code, name, id };
