@@ -403,7 +403,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
 </section>
 
 <section class="view" id="v-pick" aria-labelledby="t-pick" hidden>
-  <h2 id="t-pick">次のボスをくじで決める</h2>
+  <h2 id="t-pick">ボスをくじで決める</h2>
   <p class="lead" id="pickLead"></p>
   <div class="pick">
     <div>
@@ -432,7 +432,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
       <li>1人終わるごとに、ボスは許すか刺身（処刑）にするかを選ぶ。何人刺身にしてもよい。</li>
       <li>全員終わったら、ボスは一番いい命乞いをしたMVPを1人選び、理由を言う。刺身にした人も選べる。</li>
       <li>使ったネタと縛りは、次のラウンドで新しいカードに替わる。できることは手元に残る。</li>
-      <li>刺身になった人も復活する。まだボスをしていない人から次のボスを決める。</li>
+      <li>刺身になった人も復活する。次のボスは、まだボスをしていない人から自動で決まる。</li>
     </ol>
     <p>全員がボスをやったら終了。最多得点の人が勝ち。</p></div>
     <div class="points"><h3>点数</h3>
@@ -563,7 +563,7 @@ const MAX = 20; // 縛りカードが20枚なので、1人1枚ずつ持てる人
 function fresh() {
   const deck = {};
   for (const k in CARDS) deck[k] = shuffled(CARDS[k].length);
-  return { deck, needs: [], players: [], boss: '', turn: '', last: '', mvp: '', gone: [], timer: { left: 60000, end: 0 } };
+  return { deck, needs: [], players: [], boss: '', turn: '', last: '', mvp: '', next: 0, gone: [], timer: { left: 60000, end: 0 } };
 }
 const clean = (v, max) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
 // 手元のカードを山札の一番下に戻し、上から n 枚引く
@@ -594,7 +594,7 @@ function closeRound(r) {
     for (const k of ['neta', 'shibari']) if (p.used.includes(k)) swap(r, p, k, 1);
     p.used = []; p.verdict = '';
   });
-  r.mvp = r.last = r.turn = ''; r.timer = { left: 60000, end: 0 };
+  r.next = 0; r.mvp = r.last = r.turn = ''; r.timer = { left: 60000, end: 0 };
 }
 
 // 1つの操作を処理する。断るときは理由の文を返す
@@ -618,7 +618,7 @@ function act(r, id, m, host, now) {
     r.players = r.players.filter((q) => q !== out);
     r.gone.push(out.id);
     if (r.boss === out.id) r.boss = '';
-    if (r.mvp === out.id) r.mvp = '';
+    if (r.mvp === out.id) { r.mvp = ''; r.next = 0; }
     if (r.last === out.id) r.last = '';
     if (r.turn === out.id || !r.boss) { r.turn = nextTurn(r); r.timer = { left: 60000, end: 0 }; }
     return '';
@@ -649,7 +649,7 @@ function act(r, id, m, host, now) {
       if (r.turn === q.id) r.turn = nextTurn(r);
     }
   }
-  if (m.a === 'mvp' && lead && !r.turn && speakers(r).some((q) => q.id === m.who)) r.mvp = m.who;
+  if (m.a === 'mvp' && lead && !r.turn && speakers(r).some((q) => q.id === m.who)) { r.mvp = m.who; r.next = now + 10000; } // 結果を10秒見せてから、次のボスを決める
   if (m.a === 'needs' && lead) swap(r, r, 'needs', 2);
   if (m.a === 'go' && lead && r.turn && timeLeft(r, now)) {
     const left = timeLeft(r, now);
@@ -801,7 +801,7 @@ async function host(code, name, again) {
     if (err) throw err;
   }
   me = { role: 'host', code, name, id };
-  enter(again || !name ? null : 'pick');
+  enter(again ? null : 'rule');
   settle();
 }
 
@@ -826,7 +826,7 @@ function guestHears(way, m) {
   if (queue[0] && mine.ack >= queue[0].m) { queue.shift(); if (queue[0]) send('up', queue[0]); }
   render();
 }
-async function join(code, name, id) {
+async function join(code, name, id, again) {
   seen = 0; queue = []; noRoom = false;
   if (!await open(code, false, guestHears)) throw '部屋の置き場所につながらない。通信を確かめて、もう一度押す。';
   if (noRoom) throw NO_ROOM;
@@ -840,7 +840,7 @@ async function join(code, name, id) {
   } catch (e) { erase('/up/' + id); throw e; } finally { clearInterval(waiting.tick); waiting = null; }
   me = { role: 'guest', code, name, id };
   keep(localStorage, GUEST, me);
-  enter('hand'); render();
+  enter(again ? null : 'rule'); render();
 }
 // 届くまで送り直す。順番を守るため1つずつ送る
 function guestDo(m) {
@@ -848,15 +848,18 @@ function guestDo(m) {
   queue.push({ ...m, id: me.id, m: stamp });
   if (queue.length === 1) send('up', queue[0]);
 }
-setInterval(() => {
+// 裏に回ったページでは setInterval が1分に1回まで遅くなるので、ワーカーに時間を刻ませる
+const beat = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 2000)'], { type: 'text/javascript' })));
+beat.onmessage = () => {
   if (!me) return;
+  if (room?.next && Date.now() >= room.next && room.players.some((p) => !p.done)) hostDo({ a: 'pick' });
   if (link.es.readyState === 2) link.listen(); // 自動でつなぎ直さない切れ方をしたとき
   const cut = link.es.readyState !== 1;
   if (isHost()) { if (link.unsent) share(); lost(cut || !!link.unsent); return; }
   if (queue[0]) send('up', queue[0]);
   else if (Date.now() - heard > 30000) send('up', { a: 'hi', id: me.id });
   lost(cut || Date.now() - heard > 60000);
-}, 2000);
+};
 function lost(on) {
   if ($('lost').hidden === !on) return;
   $('lost').hidden = !on;
@@ -880,7 +883,6 @@ function enter(to) {
   $('resetBtn').hidden = !isHost();
   $('leaveBtn').textContent = isHost() ? '部屋を閉じる' : '部屋を出る';
   if (to) history.replaceState(null, '', '#' + to);
-  else if (!me.name) history.replaceState(null, '', '#pick');
 }
 function leaveScreen() {
   shut(); me = room = S = null;
@@ -1033,12 +1035,13 @@ function renderStage() {
     $('turn').replaceChildren(...waiters.map((p) => new Option(withPoints(p.id), p.id)));
     $('turn').value = S.turn;
   }
-  const said = last ? `${last.name}は${last.verdict === 'ok' ? '許された' : '刺身になった'}。` : '';
+  const boss = S.boss === me.id ? 'あなたがボス。' : `ボスは${bossName()}。`;
+  const said = !last && at === 'talk' && !S.timer.on ? boss : last ? `${last.name}は${last.verdict === 'ok' ? '許された' : '刺身になった'}。` : '';
   const text =
-    at === 'talk' ? said + (pickTurn ? (said ? '次はこの人の番。' : 'の番。') : S.turn === me.id ? `${said ? '次は' : ''}あなたの番。` : `${said ? '次は' : ''}${withPoints(S.turn)}の番。`)
+    at === 'talk' ? said + (pickTurn ? (last ? '次はこの人の番。' : '最初はこの人の番。') : S.turn === me.id ? `${last ? '次は' : ''}あなたの番。` : `${last ? '次は' : ''}${withPoints(S.turn)}の番。`)
     : at === 'judge' ? `${withPoints(S.turn)}の命乞いが終わった。${S.boss === me.id ? '' : 'ボスが決めている…'}`
     : at === 'mvp' ? `${said}全員の命乞いが終わった。${S.boss === me.id ? '' : 'ボスがMVPを選んでいる…'}`
-    : `MVPは${withPoints(S.mvp)}。${S.players.every((p) => p.done) ? winners() : '次のボスは、ホストが「部屋」のくじで決める。'}`;
+    : `MVPは${withPoints(S.mvp)}。${S.players.every((p) => p.done) ? winners() : 'まもなく、次のボスが自動で決まる。'}`;
   if ($('now').textContent !== text) $('now').textContent = text;
   const mine = S.boss === me.id;
   $('decideBtn').hidden = !lead || (at === 'talk' && !last);
@@ -1056,11 +1059,11 @@ function renderStage() {
     if (how === 'diff' && at === 'talk') [...$('played').children].slice(before).forEach(deal);
   }
   // ボスには、0秒になったときと全員終わったときに、選ぶ画面を自動で出す
-  const key = at === 'judge' ? 'judge' + S.turn : at === 'mvp' ? 'mvp' : '';
+  const key = at === 'judge' ? 'judge' + S.turn : at === 'talk' ? '' : at;
   if (key !== opened) {
     opened = key;
     if ($('decide').open) $('decide').close();
-    if (key && mine) openDecide();
+    if (key && at !== 'done' && mine) openDecide();
   }
 }
 function openDecide() {
@@ -1144,7 +1147,7 @@ function renderPick() {
   }));
   const total = S.players.length, rest = S.players.filter((p) => !p.done).length, finished = total > 0 && !rest;
   $('count').textContent = `部屋にいる人（${total}人）`;
-  $('pickLead').textContent = isHost() ? '参加者がそろったら、くじを引く。結果は全員の画面に出る。' : 'くじはホストが引く。結果はここに出る。';
+  $('pickLead').textContent = isHost() ? '参加者がそろったら、最初のボスをくじで決める。次からは自動で決まる。' : '最初のくじはホストが引く。次からは自動で決まる。';
   $('nameNote').textContent = total < 2 && isHost() ? 'ルームIDを伝えて、参加者を待つ。' : '';
   $('who').hidden = !S.boss;
   $('who').textContent = bossName();
@@ -1209,8 +1212,8 @@ $('leaveBtn').addEventListener('click', () => (isHost()
   })));
 
 /* 画面の切り替え */
-const views = ['hand', 'boss', 'pick', 'rule'];
-let at = 'hand';
+const views = ['rule', 'pick', 'hand', 'boss'];
+let at = 'rule';
 function route() {
   if (!S) return;
   const h = location.hash.slice(1);
@@ -1230,7 +1233,7 @@ if (before) {
   const hosting = before.role === 'host';
   $(hosting ? 'hostCode' : 'joinCode').value = before.code;
   $(hosting ? 'hostName' : 'joinName').value = before.name;
-  attempt(hosting ? 'host' : 'join', '部屋に戻っている…', () => (hosting ? host(before.code, before.name, true) : join(before.code, before.name, before.id)));
+  attempt(hosting ? 'host' : 'join', '部屋に戻っている…', () => (hosting ? host(before.code, before.name, true) : join(before.code, before.name, before.id, true)));
 }
 </script>
 </body>
