@@ -160,6 +160,9 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:4px solid var(--in
 .verdict .go{margin-top:auto;background:var(--gold);color:var(--ink)}
 
 /* ルール */
+.film{max-width:860px;margin:0 0 30px}
+.film video{display:block;width:100%;height:auto;background:var(--ink)}
+.film figcaption{margin-top:8px;font-size:16px}
 .rules{display:grid;grid-template-columns:1.5fr 1fr;gap:32px 56px;align-items:start}
 .rules h3{margin-bottom:10px}
 .rules ol{padding-left:1.6em;font-size:17px}
@@ -423,6 +426,10 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
 <section class="view" id="v-rule" aria-labelledby="t-rule" hidden>
   <h2 id="t-rule">ボスの機嫌を取り、処刑を逃れる</h2>
   <p class="lead">あなたはマフィアの下っ端。ヘマをして、ボスに処刑されそうになっている。</p>
+  <figure class="film">
+    <video controls playsinline preload="none" width="1280" height="720" poster="poster.jpg" src="setsumei.mp4" aria-label="命鯉ゲームの説明動画（字幕つき）"></video>
+    <figcaption>説明動画（2分26秒、字幕つき）。声はVOICEVOX:青山龍星、VOICEVOX:白上虎太郎。</figcaption>
+  </figure>
   <div class="rules">
     <div><h3>流れ</h3>
     <ol>
@@ -1216,6 +1223,7 @@ const views = ['rule', 'pick', 'hand', 'boss'];
 let at = 'rule';
 function route() {
   if (!S) return;
+  if (at === 'rule' && !['', '#rule'].includes(location.hash)) document.querySelector('.film video').pause(); // 別のタブへ移ったら止める
   const h = location.hash.slice(1);
   if (views.includes(h)) at = h;
   if (at === 'hand' && !self()) at = 'pick';
