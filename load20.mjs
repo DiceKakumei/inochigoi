@@ -16,7 +16,7 @@ try {
   s = Date.now(); await everyone(async (p) => { await p.click('a[href="#hand"]'); await p.fill('#skill', '特技'); await p.click('#skillForm .go'); await p.click('.neta .back'); await p.click('.shibari .back'); await p.locator('.shibari .face').waitFor(T); }); 
   for (const k of ['neta', 'shibari']) { const c = await everyone((p) => p.locator(`.${k} .say`).textContent()); assert.equal(new Set(c).size, 20); } ok(`20人が同時に引いて、カードが1枚もかぶらない: ${((Date.now() - s) / 1000).toFixed(1)}秒`);
   await h.click('#decideBtn'); await h.click('#pickBtn'); await everyone((p) => p.locator('#now', { hasText: /ボスは|あなたがボス/ }).waitFor(T));
-  const who = await h.locator('#who').innerText(), bi = who === 'ホスト' ? 0 : +who.replace('参加', ''), boss = all[bi], talk = all.filter((p) => p !== boss); ok('くじの結果が全員に出る: ' + who);
+  const who = await h.locator('#who').innerText(), bi = who === 'ホスト' ? 0 : +who.replace('参加', ''), boss = all[bi], talk = all.filter((p) => p !== boss); ok('くじの結果が全員に出る: ' + who); await h.click('a[href="#hand"]');
   let cost = 0;
   for (const [i, p] of talk.entries()) {
     const said = await p.locator('.neta .say').textContent(), name = all.indexOf(p) ? '参加' + all.indexOf(p) : 'ホスト';
