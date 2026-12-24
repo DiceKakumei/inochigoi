@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>命鯉ゲーム</title>
+<meta name="description" content="命鯉（いのちごい）ゲームのカードを引くページ">
+<meta name="theme-color" content="#1b1714">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-150 -150 300 300'%3E%3Cpath fill='%23d23a22' d='M-150-150h300v300h-300z'/%3E%3Cpath fill='%23efe4c9' d='M-130 0Q-60-62 40-38 80-28 112-62 104-10 124 44 84 22 40 32-60 58-130 0Z'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@500;800&family=Reggae+One&display=swap">
+<style>
+:root{
+  --ink:#1b1714; --paper:#efe4c9; --red:#d23a22; --gold:#e2a52a;
+  --title:"Reggae One","Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif;
+  --edge:max(16px,calc((100vw - 1200px)/2));
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html{background:var(--paper);scroll-padding-bottom:120px;-webkit-text-size-adjust:100%}
+body{
+  min-height:100dvh;display:flex;flex-direction:column;
+  color:var(--ink);font:500 16px/1.7 "Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif;
+  line-break:strict;word-break:auto-phrase;overflow-wrap:anywhere;text-wrap:pretty;
+  -webkit-tap-highlight-color:transparent;
+}
+h1,h2,h3{font-family:var(--title);font-weight:400;line-height:1.25;text-wrap:balance}
+h2{font-size:32px}
+h3{font-size:26px}
+a,button,input,textarea,label{touch-action:manipulation}
+/* 切り抜いた形の外側は見えないので、フォーカスの枠は内側に引く */
+:focus-visible{outline:3px solid currentColor;outline-offset:-8px}
+.nowrap{white-space:nowrap}
+.skip{position:absolute;left:16px;top:-80px;z-index:9;background:var(--paper);color:var(--ink);padding:14px 20px}
+.skip:focus{top:8px}
+
+/* 題字 */
+.top{position:relative;overflow:hidden;height:210px;background:var(--gold)}
+.top svg{position:absolute;fill:var(--ink)}
+.top .field{inset:0;width:100%;height:100%}
+.top .boss{left:var(--edge);top:14px;height:330px}
+.top .board{right:var(--edge);bottom:0;height:200px}
+h1{position:absolute;left:39%;top:36px;font-size:84px;line-height:1;white-space:nowrap;transform:rotate(-4deg);transform-origin:left}
+h1 rt{font-size:18px;line-height:1.5}
+h1 .koi{display:inline-block;background:var(--red);color:var(--paper);padding:27px 10px 8px;margin:0 6px;clip-path:polygon(4% 5%,97% 0,100% 94%,0 100%)}
+h1 .game{font-size:44px}
+
+nav{background:var(--ink);padding:0 var(--edge)}
+nav ul{display:flex;padding:0;list-style:none}
+nav a{display:block;padding:12px 28px;color:var(--paper);font-size:19px;font-weight:800;text-decoration:none;text-align:center;white-space:nowrap}
+nav a:hover{text-decoration:underline;text-underline-offset:6px}
+nav a[aria-current]{background:var(--paper);color:var(--ink);clip-path:polygon(6px 5px,calc(100% - 3px) 0,100% 100%,0 100%)}
+
+/* 入口。左が参加者、右がホスト */
+.entry{flex:1;padding:28px var(--edge) 40px}
+.entry>.lead{margin:6px 0 22px;font-size:18px}
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:stretch}
+.door{display:flex;flex-direction:column;gap:10px;padding:34px 38px 38px;background:var(--gold);clip-path:polygon(0 2%,99% 0,100% 98%,1.5% 100%)}
+.door.host{background:var(--ink);color:var(--paper);clip-path:polygon(1.5% 0,100% 2%,98.5% 100%,0 98%)}
+.door p{line-height:1.6}
+.door label{font-weight:800;margin-top:6px}
+.door .go{margin-top:auto;align-self:flex-start}
+.door .err{min-height:1.6em;font-weight:800}
+.door .code{text-transform:uppercase;font-size:24px}
+.host .go{background:var(--paper);color:var(--ink)}
+button:disabled{opacity:.6;cursor:wait}
+.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 24px;background:var(--ink);color:var(--paper);padding:0 var(--edge)}
+.bar nav{padding:0}
+.room{display:flex;align-items:center;gap:6px 14px;font-weight:800}
+.room b{font-size:22px;font-weight:800;overflow-wrap:anywhere}
+.lost{background:var(--red);color:var(--paper);padding:10px var(--edge);font-weight:800}
+
+main{flex:1;display:flex;flex-direction:column}
+main:focus{outline:none}
+.view{flex:1;padding:28px var(--edge) 36px}
+.view>.lead{margin:6px 0 22px;font-size:18px}
+
+/* ボタン */
+button{font:800 19px/1.3 "Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif;color:inherit;border:0;background:none;cursor:pointer;border-radius:0}
+.go{min-height:54px;padding:12px 30px;background:var(--ink);color:var(--paper);clip-path:polygon(0 7%,99% 0,100% 92%,1.5% 100%);transition:transform .15s}
+.go:active,.back:active{transform:scale(.97)}
+.text-btn{min-height:44px;padding:8px 12px;font-size:16px;text-decoration:underline;text-underline-offset:5px}
+.text-btn:hover{text-decoration-thickness:3px}
+.text-btn:focus-visible{outline-offset:-2px}
+
+/* カード */
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;filter:drop-shadow(2px 2px var(--ink)) drop-shadow(-2px -2px var(--ink))}
+.card{position:relative;display:flex;flex-direction:column;min-height:310px;padding:24px 26px 26px;background:var(--bg);color:var(--fg);clip-path:var(--cut);transition:transform .18s}
+.can{--bg:var(--paper);--fg:var(--ink);--cut:polygon(0 3%,98% 0,100% 97%,2% 100%)}
+.neta{--bg:var(--red);--fg:var(--paper);--cut:polygon(2% 0,100% 2.5%,98% 100%,0 98%)}
+.shibari{--bg:var(--gold);--fg:var(--ink);--cut:polygon(0 1%,99% 3%,100% 100%,1.5% 97%)}
+.card:has(.use input:checked){transform:translateY(-10px)}
+.card .face{flex:1;display:flex;flex-direction:column}
+.say{flex:1;display:grid;align-content:center;padding:14px 0;font-size:25px;font-weight:800;line-height:1.5;text-wrap:balance}
+.use{display:flex;align-items:center;justify-content:center;gap:12px;min-height:54px;background:var(--paper);color:var(--ink);font-size:20px;font-weight:800;cursor:pointer;clip-path:polygon(1% 0,100% 5%,99% 100%,0 94%)}
+.use input{appearance:none;color:inherit;width:26px;height:26px;border:3px solid currentColor;display:grid;place-items:center}
+.use input:checked::after{content:"";width:16px;height:8px;border:solid currentColor;border-width:0 0 4px 4px;transform:translateY(-3px) rotate(-45deg)}
+.use input:focus-visible{outline:none}
+.use:focus-within:has(:focus-visible){outline:3px solid currentColor;outline-offset:-8px}
+.can .use{background:var(--gold)}
+.use:has(:checked){background:var(--ink)!important;color:var(--paper)}
+.dealt{animation:deal .32s cubic-bezier(.2,.8,.3,1)}
+@keyframes deal{from{transform:translateY(-36px) rotate(-5deg);opacity:0}}
+
+.can form{flex:1;display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.can form label{font-size:24px;font-weight:800;line-height:1.4}
+textarea,input[type=text]{width:100%;padding:12px 14px;border:0;border-radius:0;background:var(--paper);color:var(--ink);font:800 19px/1.5 "Noto Sans JP","Hiragino Kaku Gothic ProN","Yu Gothic UI",sans-serif}
+textarea{flex:1;min-height:88px;resize:none;border:3px solid var(--ink)}
+::placeholder{color:var(--ink);opacity:.68;font-weight:500}
+textarea:focus-visible,input[type=text]:focus-visible{outline:4px solid var(--ink);outline-offset:-4px}
+.can .rewrite{position:absolute;right:18px;top:20px;font-size:19px}
+
+.back{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;flex:1;font-size:24px}
+.back svg{width:72%;max-width:210px;transition:transform .2s}
+.back:hover svg{transform:rotate(-8deg)}
+.back:hover{text-decoration:underline;text-underline-offset:7px}
+
+.finish{display:flex;align-items:center;justify-content:space-between;gap:16px 28px;margin-top:20px;min-height:54px}
+.finish p{font-size:19px;font-weight:800;line-height:1.5}
+.finish .go{flex:none}
+
+/* ボス */
+#v-boss{background:var(--ink);color:var(--paper)}
+#v-boss .go{background:var(--gold);color:var(--ink)}
+.needs{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:0;list-style:none}
+.needs li{display:grid;align-items:center;min-height:200px;padding:26px 34px;background:var(--paper);color:var(--ink);font-size:28px;font-weight:800;line-height:1.5;text-wrap:balance;clip-path:polygon(0 4%,99% 0,100% 95%,1.5% 100%)}
+.needs li+li{clip-path:polygon(1.5% 0,100% 4%,98.5% 100%,0 96%)}
+.needs li.empty{background:var(--red);justify-items:center}
+.needs svg{width:210px;max-width:70%}
+.bossrow{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px;align-items:start}
+.bossrow p{font-size:16px}
+.bossrow .go{margin-bottom:8px}
+.bossrow ul{padding-left:1.3em}
+
+/* ボス決め */
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:stretch}
+.note{min-height:28px;margin-top:6px;font-weight:800}
+.names{padding:0;list-style:none}
+.names li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:12px;min-height:48px;font-size:19px;font-weight:800;line-height:1.4}
+.names .done{opacity:1;font-size:16px;background:var(--ink);color:var(--paper);padding:2px 10px}
+.verdict{position:relative;overflow:hidden;min-height:390px;padding:30px 34px;background:var(--red);color:var(--paper);display:flex;flex-direction:column;align-items:flex-start;gap:16px;clip-path:polygon(4% 0,100% 2%,98% 100%,0 98%)}
+.verdict svg{position:absolute;right:10px;bottom:-60px;height:330px;color:var(--ink)}
+.verdict>:not(svg){position:relative;z-index:1}
+.verdict .who{font-family:var(--title);font-size:40px;font-weight:400;line-height:1.3;background:var(--ink);padding:8px 24px 12px;max-width:100%;clip-path:polygon(0 6%,99% 0,100% 94%,1% 100%)}
+.verdict .what{white-space:pre-line;font-size:24px;font-weight:800;line-height:1.5;max-width:13em}
+.verdict .go{margin-top:auto;background:var(--gold);color:var(--ink)}
+
+/* ルール */
+.rules{display:grid;grid-template-columns:1.5fr 1fr;gap:32px 56px;align-items:start}
+.rules h3{margin-bottom:10px}
+.rules ol{padding-left:1.6em;font-size:17px}
+.rules li{margin-bottom:8px;padding-left:4px}
+.rules li::marker{font-weight:800}
+.points{padding:26px 34px 30px;background:var(--gold);clip-path:polygon(0 3%,98% 0,100% 98%,3% 100%)}
+.points table{width:100%;border-collapse:collapse;font-size:18px;font-weight:800}
+.points th{font-weight:800;text-align:left;padding:7px 0}
+.points td{text-align:right;font-size:24px;font-variant-numeric:tabular-nums}
+.points p{margin-top:10px}
+
+footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;padding:14px var(--edge)}
+footer p{font-weight:800}
+
+/* 1分タイマー。まな板の上で、鯉が60秒かけて包丁に近づく */
+.timer{position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:22px;padding:8px var(--edge) calc(8px + env(safe-area-inset-bottom));background:var(--gold)}
+.timer h2{font-family:inherit;font-size:16px;font-weight:800;white-space:nowrap}
+.over h2{display:none}
+.clock{display:flex;align-items:baseline;gap:14px}
+.clock output{font-size:38px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums;min-width:2.1em;white-space:nowrap}
+.track{position:relative;height:50px;background:var(--ink);clip-path:polygon(0 10%,99.5% 0,100% 92%,.6% 100%)}
+.swim{position:absolute;inset:0 150px 0 10px}
+.swim svg{position:absolute;left:0;top:5px;height:40px;transform:scaleX(-1);color:var(--paper)}
+.track .knife{position:absolute;right:10px;top:2px;height:46px;transform-origin:90% 50%;transform:rotate(14deg);transition:transform .15s}
+.running .swim{transition:transform 1s linear}
+.timer .btns{display:flex;gap:6px}
+.timer .text-btn{font-size:19px}
+.timer .go{min-width:112px;padding-inline:18px}
+.over{background:var(--red);color:var(--paper)}
+.over .knife{transform:none}
+
+dialog{margin:auto;max-width:min(480px,calc(100vw - 32px));border:0;padding:32px;background:var(--paper);color:var(--ink);overscroll-behavior:contain}
+dialog::backdrop{background:var(--ink);opacity:.8}
+dialog p{margin:10px 0 22px}
+dialog div{display:flex;flex-wrap:wrap;gap:10px}
+dialog .erase{background:var(--red)}
+@media (hover:hover){
+  .go:hover{background:var(--gold);color:var(--ink)}
+  #v-boss .go:hover,.verdict .go:hover,.timer .go:hover{background:var(--paper);color:var(--ink)}
+}
+
+@media (max-width:1000px){
+  .top .board{display:none}
+  .can .rewrite{position:static;align-self:flex-start;padding-left:0}
+  .say{font-size:22px}
+  .card{padding-inline:20px}
+  .use{font-size:19px}
+}
+@media (max-width:760px){
+  h2{font-size:25px}
+  h3{font-size:24px}
+  .top{height:112px}
+  .top .boss{left:0;top:8px;height:180px}
+  h1{left:42%;top:21px;font-size:48px}
+  h1 rt{font-size:13px}
+  h1 .game{font-size:25px}
+  h1 .koi{padding:18px 6px 5px;margin:0 3px}
+  .bar{padding:0}
+  .bar nav{flex:1 0 100%}
+  .room{flex:1;justify-content:space-between;padding:0 16px;background:var(--ink)}
+  .doors{grid-template-columns:1fr;gap:16px}
+  .door{padding:24px 22px 26px}
+  .door .err{min-height:0}
+  .entry{padding-top:18px}
+  .entry>.lead{font-size:16px;margin-bottom:14px}
+  nav li{flex:1 1 auto}
+  nav a{padding:12px 4px;font-size:16px}
+  .view{padding-top:18px;padding-bottom:20px}
+  .view>.lead{font-size:16px;margin-bottom:14px}
+  .cards,.needs,.bossrow,.pick,.rules{grid-template-columns:1fr}
+  .cards,.needs{gap:12px}
+  .card{min-height:150px;padding:18px 20px}
+  /* まだ引いていない2枚は横に並べ、3枚とも最初の画面に入れる */
+  .cards:has(.neta .back:not([hidden])):has(.shibari .back:not([hidden])){grid-template-columns:1fr 1fr}
+  .cards .can{grid-column:1/-1}
+  .say{padding:10px 0 12px}
+  .use{min-height:48px}
+  .back{gap:6px;font-size:19px;white-space:nowrap}
+  .back svg{width:104px}
+  .can form{margin-top:4px;gap:8px}
+  textarea{min-height:76px;padding-block:8px}
+  .can form label{font-size:24px}
+  .can .rewrite{position:absolute;top:12px}
+  .finish{flex-direction:column;align-items:stretch}
+  .needs li{min-height:120px;padding:22px 24px;font-size:22px}
+  .needs svg{width:130px}
+  .verdict{min-height:330px;padding:26px 24px}
+  .verdict svg{height:250px;right:-30px}
+  .verdict .who{font-size:32px}
+  .points{padding-inline:26px}
+  .timer{grid-template-columns:1fr auto;gap:6px 12px}
+  .track{grid-column:1/-1;grid-row:1;height:34px}
+  .swim{right:104px}
+  .swim svg{height:26px;top:4px}
+  .track .knife{height:32px;top:1px}
+  .clock{gap:10px}
+  .clock output{font-size:32px}
+  .timer .go{min-width:98px;min-height:48px;padding-inline:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="carp">
+    <path fill="currentColor" d="M-130 0Q-60-62 40-38 80-28 112-62 104-10 124 44 84 22 40 32-60 58-130 0ZM-20-46Q10-86 44-36Z"/>
+    <circle cx="-92" cy="-8" r="9" fill="var(--eye,var(--ink))"/>
+  </g>
+  <g id="boss">
+    <path fill="currentColor" d="M-150 262Q-150 70-60 50H60Q150 70 150 262ZM-62-40Q-66 60 0 64 66 60 62-40ZM-118-38Q0-66 118-38 100-16 0-22-100-16-118-38ZM-70-46Q-72-128-26-122 0-108 26-122 72-128 70-46Z"/>
+    <path fill="var(--paper)" d="M-38 50L-12 118-8 64ZM38 50L12 118 8 64ZM-32 6h23v6h-23zM9 6h23v6H9z"/>
+  </g>
+  <g id="knife">
+    <path fill="var(--paper)" d="M4 14 98 10v36L30 48Q8 42 4 14Z"/><path fill="var(--red)" d="M98 14h48l-3 18H98Z"/>
+  </g>
+</defs></svg>
+
+<a class="skip" href="#main">本文へ進む</a>
+<header class="top">
+  <svg class="field" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="var(--red)" d="M0 0H36L26 100H0Z"/><path fill="var(--paper)" d="M36 0H39L31 100H26Z"/><path fill="var(--ink)" d="M29.500 100 100 78V100Z"/>
+  </svg>
+  <svg class="boss" viewBox="-152 -130 304 392" aria-hidden="true"><use href="#boss"/></svg>
+  <svg class="board" viewBox="0 0 440 200" aria-hidden="true">
+    <!-- 正座する下っ端と、まな板の鯉 -->
+    <g transform="translate(74 112) scale(.6)"><path d="M-70 150Q-80 40-34 26H34Q80 40 70 150ZM-110 176Q-110 132-50 134H60Q112 134 110 176Z"/><circle cy="-22" r="54"/><path d="M-54-26Q-56-88 0-84 58-86 54-26Z"/></g>
+    <path fill="var(--red)" d="M168 118 432 92 440 160 160 184Z"/>
+    <svg x="186" y="40" width="196" height="106" viewBox="-134 -90 262 142" color="#efe4c9"><use href="#carp"/></svg>
+  </svg>
+  <h1 translate="no"><ruby>命<rt>いのち</rt></ruby><span class="koi"><ruby>鯉<rt>ごい</rt></ruby></span><span class="game">ゲーム</span></h1>
+</header>
+
+<div class="bar" id="bar" hidden>
+<nav aria-label="画面の切り替え"><ul>
+  <li id="navHand"><a href="#hand">下っ端</a></li>
+  <li><a href="#boss">ボス</a></li>
+  <li><a href="#pick">部屋</a></li>
+  <li><a href="#rule">ルール</a></li>
+</ul></nav>
+<p class="room"><span>ルームID <b id="code" translate="no"></b></span><button type="button" class="text-btn" id="copyBtn">招待をコピー</button></p>
+</div>
+<p class="lost" id="lost" role="status" hidden></p>
+
+<main id="main" tabindex="-1">
+<noscript><p class="view">カードを引くには、ブラウザのJavaScriptをオンにしてください。</p></noscript>
+
+<section class="entry" id="entry" aria-labelledby="t-entry">
+  <h2 id="t-entry">部屋に入って、命乞いを始める</h2>
+  <p class="lead">マフィアの下っ端になり、自分のできることを売り込んで処刑を逃れる。覚えてもらえたら、仕事の相談が来るかもしれない。</p>
+  <div class="doors">
+    <form class="door" id="joinForm">
+      <h3>参加者</h3>
+      <p>ホストから聞いたルームIDで入る。</p>
+      <label for="joinCode">ルームID</label>
+      <input type="text" class="code" id="joinCode" name="room" minlength="4" maxlength="20" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <label for="joinName">名前</label>
+      <input type="text" id="joinName" name="nickname" maxlength="20" required autocomplete="nickname" spellcheck="false">
+      <p class="err" id="joinErr" role="status"></p>
+      <button class="go">入室する</button>
+    </form>
+    <form class="door host" id="hostForm">
+      <h3>ホスト</h3>
+      <p>部屋を作り、ルームIDを参加者に伝える。遊び終わるまで、この画面を開いたままにする。</p>
+      <label for="hostCode">ルームID（4文字以上。変えてもよい）</label>
+      <input type="text" class="code" id="hostCode" name="room" minlength="4" maxlength="20" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <label for="hostName">名前（進行だけなら空欄）</label>
+      <input type="text" id="hostName" name="nickname" maxlength="20" autocomplete="nickname" spellcheck="false">
+      <p class="err" id="hostErr" role="status"></p>
+      <button class="go">部屋を作る</button>
+    </form>
+  </div>
+</section>
+
+<section class="view" id="v-hand" aria-labelledby="t-hand" hidden>
+  <h2 id="t-hand">手札3枚で命乞いをする</h2>
+  <p class="lead">1人1分。3枚のうち2枚以上を使う。3枚全部使うと芸術点+1。</p>
+  <div class="cards">
+    <article class="card can" aria-labelledby="t-can">
+      <h3 id="t-can">できること</h3>
+      <form id="skillForm">
+        <label for="skill">自分の仕事や特技</label>
+        <textarea id="skill" name="skill" maxlength="40" rows="2" required autocomplete="off" placeholder="例: 似顔絵が描ける…"></textarea>
+        <button class="go">カードにする</button>
+      </form>
+      <div class="face" id="skillFace" hidden>
+        <button type="button" class="text-btn rewrite" id="rewrite">書き直す</button>
+        <p class="say"></p>
+        <label class="use"><input type="checkbox" id="use-can">使った</label>
+      </div>
+    </article>
+    <article class="card neta" data-kind="neta" aria-labelledby="t-neta">
+      <h3 id="t-neta">ネタ</h3>
+      <button type="button" class="back" data-once><svg viewBox="-134 -90 262 142" aria-hidden="true"><use href="#carp"/></svg>ネタを引く</button>
+      <div class="face" hidden><p class="say"></p><label class="use"><input type="checkbox" id="use-neta">使った</label></div>
+    </article>
+    <article class="card shibari" data-kind="shibari" aria-labelledby="t-shibari">
+      <h3 id="t-shibari">縛り</h3>
+      <button type="button" class="back" data-once style="--eye:var(--gold)"><svg viewBox="-134 -90 262 142" aria-hidden="true"><use href="#carp"/></svg>縛りを引く</button>
+      <div class="face" hidden><p class="say"></p><label class="use"><input type="checkbox" id="use-shibari">使った</label></div>
+    </article>
+  </div>
+  <div class="finish">
+    <p id="handNote" role="status"></p>
+    <button type="button" class="go" id="useBtn" data-once>使ったカードを引き直す</button>
+  </div>
+</section>
+
+<section class="view" id="v-boss" aria-labelledby="t-boss" hidden>
+  <h2 id="t-boss">悩みを2枚引いて読み上げる</h2>
+  <p class="lead">下っ端はこの困りごとに合わせて、自分を売り込みながら命乞いをする。</p>
+  <ul class="needs" id="needs" aria-live="polite"></ul>
+  <div class="bossrow">
+    <div><button type="button" class="go" id="needBtn" data-once></button><p id="needNote"></p></div>
+    <div><h3>全員の命乞いを聞いたら</h3>
+      <ul><li>一番よかったMVPを1人選び、理由を言う。</li><li>処刑する人を選ぶ。何人でもよく、MVPも処刑できる。</li></ul></div>
+  </div>
+</section>
+
+<section class="view" id="v-pick" aria-labelledby="t-pick" hidden>
+  <h2 id="t-pick">次のボスをくじで決める</h2>
+  <p class="lead" id="pickLead"></p>
+  <div class="pick">
+    <div>
+      <h3 id="count"></h3>
+      <p class="note" id="nameNote" role="status"></p>
+      <ul class="names" id="names"></ul>
+    </div>
+    <div class="verdict">
+      <svg viewBox="-152 -130 304 392" aria-hidden="true"><use href="#boss"/></svg>
+      <div role="status"><p class="who" id="who" hidden></p><p class="what" id="what"></p></div>
+      <button type="button" class="go" id="pickBtn" data-once>ボスを決める</button>
+      <button type="button" class="go" id="againBtn" data-once>ボス決めをやり直す</button>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-rule" aria-labelledby="t-rule" hidden>
+  <h2 id="t-rule">ボスの機嫌を取り、処刑を逃れる</h2>
+  <p class="lead">あなたはマフィアの下っ端。ヘマをして、ボスに処刑されそうになっている。</p>
+  <div class="rules">
+    <div><h3>流れ</h3>
+    <ol>
+      <li>くじで1人をボスに決める。</li>
+      <li>ボスは悩みのカードを2枚引いて読み上げる。</li>
+      <li>下っ端は1人1分で命乞いをする。3枚のうち2枚以上を使う。組み合わせは自由。</li>
+      <li>ボスは一番いい命乞いをしたMVPを1人選び、理由を言う。</li>
+      <li>ボスは処刑する人を選ぶ。何人でもよい。MVPも処刑できる。</li>
+      <li>使ったネタと縛りを山札の下に戻し、同じ種類を引く。できることは手元に残る。</li>
+      <li>処刑された人も復活する。まだボスをしていない人から次のボスを決める。</li>
+    </ol>
+    <p>全員がボスをやったら終了。最多得点の人が勝ち。</p></div>
+    <div class="points"><h3>点数</h3>
+      <table><tbody>
+        <tr><th scope="row">生き残り</th><td>+1</td></tr>
+        <tr><th scope="row">MVP</th><td>+1</td></tr>
+        <tr><th scope="row">芸術点<br>3枚全部使った</th><td>+1</td></tr>
+      </tbody></table>
+      <p>1ラウンド最高3点。点数は各自でメモする。</p></div>
+  </div>
+</section>
+</main>
+
+<footer id="foot" hidden>
+  <p id="saveNote" role="status"></p>
+  <button type="button" class="text-btn" id="resetBtn">全部を最初に戻す</button>
+  <button type="button" class="text-btn" id="leaveBtn"></button>
+</footer>
+
+<section class="timer" id="timer" hidden aria-labelledby="t-timer">
+  <div class="clock"><h2 id="t-timer">1人1分</h2><output id="clock" aria-live="off">1:00</output></div>
+  <div class="track" aria-hidden="true"><div class="swim" id="swim"><svg viewBox="-134 -90 262 142"><use href="#carp"/></svg></div><svg class="knife" viewBox="0 0 150 60"><use href="#knife"/></svg></div>
+  <div class="btns" id="timerBtns"><button type="button" class="go" id="startBtn">開始</button><button type="button" class="text-btn" id="rewindBtn">戻す</button></div>
+</section>
+
+<dialog id="ask" aria-labelledby="t-ask">
+  <h2 id="t-ask"></h2>
+  <p id="askText"></p>
+  <form method="dialog"><div><button class="go" value="no" autofocus>やめる</button><button class="go erase" value="yes" id="askYes"></button></div></form>
+</dialog>
+
+<!-- 山札とボス決めの計算。画面には触らない。check.mjs がこの部分を読み込んで検査する -->
+<script id="logic">
+// 文言の正本は ../ルール.md
+const CARDS = {
+  needs: [
+    'アジトの看板がダサくて、敵に笑われた',
+    '組のロゴが、隣町の幼稚園とそっくり',
+    '手配書の似顔絵が似てなくて、ボスが傷ついている',
+    '組のグッズを作ったが、1個も売れない',
+    'ボスの顔が怖すぎて、新入りが集まらない',
+    'ボスが「顔を出さずに有名になりたい」と言い出した',
+    '組のマスコットを見た子どもが、全員泣く',
+    'ボスが、かわいい声でしゃべりたいらしい',
+    '敵の組のマスコットが大人気で悔しい',
+    'ボスが「キャラが薄い」と言われて落ち込んでいる',
+    'ボスが配信を始めたが、視聴者は母親だけ',
+    'ボスの配信は、5分で話すことがなくなる',
+    '生配信に、アジトの住所が映ってしまった',
+    '配信のコメント欄が、敵の組に荒らされている',
+    '組の宴会が毎年盛り上がらない',
+    'ボスの武勇伝が長すぎて、誰も最後まで聞かない',
+    '組のSNSが、3か月フォロワー8人のまま',
+    '表の稼業のラーメン屋に、客が来ない',
+    'ボスの誕生日会で流す映像が、まだ白紙',
+    '組の思い出動画が300本あるが、誰も見ていない',
+  ],
+  neta: [
+    '実は、ボスの娘と付き合っている',
+    '実は、ボスの生き別れの兄弟',
+    '実は、敵の組のスパイだった',
+    '昨日、ボスのプリンを食べた',
+    '来週、結婚式がある',
+    '未来から来たので、ボスの今後を知っている',
+    '今日が初出勤',
+    'ボスの母親と、毎週ラーメンを食べている',
+    'ボスの車をぶつけたのは自分',
+    '前世はボスの飼い犬',
+    'マナーモード: 話の途中で携帯が鳴る。電話に出てから続ける',
+    '泣きながら売り込む',
+    'なぜか自信満々で話す',
+    'ボスをほめ倒してから本題に入る',
+    '最後に決めゼリフを言う',
+    '通販番組風に売り込む',
+    'スポーツ実況風に話す',
+    '内緒話のように、小声で話す',
+    '売り込みの一部を歌う',
+    '映画の最終回のように、別れを告げる',
+    'ポートフォリオ提示: 画面共有で自分の作品を1つ見せる',
+    'カット編集: 途中で「カット！」と言い、直前のセリフをやり直す',
+    '効果音: 自分の口で効果音をつけながら話す',
+    'スロー再生: 決めの一言をスローモーションで言う',
+  ],
+  shibari: [
+    '横文字は禁止',
+    '敬語は禁止',
+    '語尾に「ニャ」をつける',
+    '自分を「吾輩」と呼ぶ',
+    'ずっと大声で話す',
+    '20秒で終わらせる',
+    '質問の形だけで話す',
+    '「例えば」を3回使う',
+    'たらい回し: 「〇〇って、こいつが言ってました」と、誰かのせいにしてから話す',
+    '実際にやった仕事を1つ、証拠として話す',
+    'ボスを「お母さん」と呼ぶ',
+    '一文ごとに「命だけは！」をはさむ',
+    '赤ちゃん言葉で話す',
+    'エセ関西弁で話す',
+    'ラップ調で話す',
+    'ロボットのように話す',
+    '一文ごとに、悪役っぽく「フハハハ」と笑う',
+    '「できます」と言ってはいけない',
+    '息継ぎをしたら、そこで終了',
+    '最近やらかした失敗を1つ白状してから話す',
+  ],
+};
+
+// 0〜n-1 の偏りのない乱数。割り切れない端の値は引き直す
+function rand(n) {
+  const b = new Uint32Array(1), max = 2 ** 32 - 2 ** 32 % n;
+  do crypto.getRandomValues(b); while (b[0] >= max);
+  return b[0] % n;
+}
+// Fisher–Yates
+function shuffled(n) {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+// 部屋の状態。ホストの画面だけが持ち、参加者の操作もホストがここで処理する
+const MAX = 20; // 縛りカードが20枚なので、1人1枚ずつ持てる人数まで
+function fresh() {
+  const deck = {};
+  for (const k in CARDS) deck[k] = shuffled(CARDS[k].length);
+  return { deck, needs: [], players: [], boss: '', gone: [], timer: { left: 60000, end: 0 } };
+}
+const clean = (v, max) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
+// 手元のカードを山札の一番下に戻し、上から n 枚引く
+function swap(r, owner, kind, n) {
+  r.deck[kind].push(...owner[kind]);
+  owner[kind] = r.deck[kind].splice(0, n);
+}
+const timeLeft = (r, now) => (r.timer.end ? Math.max(0, r.timer.end - now) : r.timer.left);
+
+// 1つの操作を処理する。断るときは理由の文を返す
+function act(r, id, m, host, now) {
+  const p = r.players.find((q) => q.id === id);
+  if (m.a === 'join') {
+    if (p) return '';
+    const name = clean(m.name, 20);
+    if (!name) return '名前を書いてから入室する。';
+    if (r.gone.includes(id)) return 'この部屋からは退室している。もう一度「入室する」を押す。';
+    if (r.players.some((q) => q.name === name)) return '同じ名前の人がいる。区別できる名前にする。';
+    if (r.players.length >= MAX) return `この部屋は満員（${MAX}人）。`;
+    r.players.push({ id, name, done: false, skill: '', neta: [], shibari: [], ack: 0 });
+    return '';
+  }
+  if (m.a === 'leave' || (m.a === 'kick' && host)) {
+    const out = r.players.find((q) => q.id === (m.a === 'kick' ? m.who : id));
+    if (!out) return '';
+    for (const k of ['neta', 'shibari']) swap(r, out, k, 0);
+    r.players = r.players.filter((q) => q !== out);
+    r.gone.push(out.id);
+    if (r.boss === out.id) r.boss = '';
+    return '';
+  }
+  if (!p && !host) return '';
+  if (p && !host) { // 届くまで同じ操作が送り直されるので、2回目は処理しない
+    if (!(m.m > p.ack)) return '';
+    p.ack = m.m;
+  }
+  const lead = host || r.boss === id;
+  if (m.a === 'skill' && p && clean(m.text, 40)) p.skill = clean(m.text, 40);
+  if (m.a === 'draw' && p && Array.isArray(m.kinds)) {
+    for (const k of ['neta', 'shibari']) if (m.kinds.includes(k)) swap(r, p, k, 1);
+  }
+  if (m.a === 'needs' && lead) swap(r, r, 'needs', 2);
+  if (m.a === 'go' && lead) {
+    const left = timeLeft(r, now);
+    r.timer = r.timer.end > now ? { left, end: 0 } : { left: 0, end: now + (left || 60000) };
+  }
+  if (m.a === 'rewind' && lead) r.timer = { left: 60000, end: 0 };
+  if (m.a === 'pick' && host) { // まだボスをしていない人から1人
+    const rest = r.players.filter((q) => !q.done);
+    if (rest.length) { const q = rest[rand(rest.length)]; q.done = true; r.boss = q.id; }
+  }
+  if (m.a === 'again' && host) { r.players.forEach((q) => { q.done = false; }); r.boss = ''; }
+  if (m.a === 'reset' && host) {
+    const n = fresh();
+    n.gone = r.gone;
+    n.players = r.players.map((q) => ({ ...q, done: false, skill: '', neta: [], shibari: [] }));
+    Object.assign(r, n);
+  }
+  return '';
+}
+// 参加者に送る形。山札の順番は入れない。時計のずれを避けるため、残り時間で送る
+function view(r, now) {
+  return { players: r.players, boss: r.boss, needs: r.needs, timer: { left: timeLeft(r, now), on: r.timer.end > now } };
+}
+// 保存データが壊れていないか（全カードが1枚ずつ、手札の枚数）
+function valid(r) {
+  try {
+    return Array.isArray(r.gone) && typeof r.boss === 'string' && typeof r.timer.left === 'number' && [0, 2].includes(r.needs.length)
+      && r.players.every((p) => typeof p.name === 'string' && p.neta.length < 2 && p.shibari.length < 2)
+      && Object.keys(CARDS).every((k) => {
+        const all = [...r.deck[k], ...(k === 'needs' ? r.needs : r.players.flatMap((p) => p[k]))].sort((a, b) => a - b);
+        return all.length === CARDS[k].length && all.every((v, i) => v === i);
+      });
+  } catch { return false; }
+}
+</script>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const kinds = ['neta', 'shibari'];
+
+/* ---- 通信。Firebase Realtime Database を置き場所に使い、REST と EventSource だけで話す ----
+   置き場所の名前も中身も、ルームIDから作った鍵で隠す。
+   shortcut: ルームIDを知っている人どうしのなりすましは防がない。勝敗に賞品を付けるなら Firebase Auth を足す */
+const DB = 'https://inotigoi-7051a-default-rtdb.asia-southeast1.firebasedatabase.app';
+let link = null, key, base = '';
+const newId = () => crypto.randomUUID();
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const normal = (code) => code.normalize('NFKC').replace(/\s+/g, '').toUpperCase();
+
+// ホストは部屋の全体を、参加者は down（部屋の状態）だけを受け取る
+async function open(code, asHost, onMessage) {
+  shut();
+  const raw = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode('inochigoi-room-v2'), iterations: 200000 }, raw, 384);
+  key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  base = DB + '/rooms/' + [...new Uint8Array(bits.slice(32))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const my = link = { es: null, unsent: false };
+  const hear = async (way, text, first) => {
+    let m = null;
+    if (text) {
+      try {
+        const b = Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+        m = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))));
+      } catch { return; } // 鍵の合わないものは無視
+    }
+    if (my === link) onMessage(way, m, first);
+  };
+  return Promise.race([wait(12000).then(() => false), new Promise((ok) => {
+    let first = true;
+    my.listen = () => {
+      my.es = new EventSource(base + (asHost ? '.json' : '/down.json'));
+      my.es.addEventListener('put', (e) => {
+        const { path, data } = JSON.parse(e.data), was = first;
+        first = false; ok(true);
+        if (!asHost) hear('down', data, was);
+        else if (path === '/') {
+          if (data?.down) hear('down', data.down, was);
+          Object.values(data?.up || {}).forEach((v) => hear('up', v, was));
+        } else if (data && typeof data === 'string') hear(path === '/down' ? 'down' : 'up', data, was);
+      });
+    };
+    my.listen();
+  })]);
+}
+function shut() { link?.es?.close(); link = null; }
+async function send(way, m) {
+  const my = link, to = base, iv = crypto.getRandomValues(new Uint8Array(12));
+  const body = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify(m))));
+  const text = JSON.stringify(btoa(String.fromCharCode(...iv, ...body)));
+  try {
+    const r = await fetch(`${to}/${way === 'down' ? 'down' : 'up/' + m.id}.json?print=silent`, { method: 'PUT', body: text });
+    if (!r.ok) throw r.status;
+    if (way === 'down') my.unsent = false;
+  } catch { if (way === 'down') my.unsent = true; } // 参加者の操作は届くまで送り直すので、ここでは何もしない
+}
+const erase = (what) => fetch(`${base}${what}.json`, { method: 'DELETE' }).catch(() => {});
+
+/* ---- 自分と部屋 ---- */
+const SESSION = 'inochigoi-now', HOST = 'inochigoi-host', GUEST = 'inochigoi-guest';
+const recall = (store, k) => { try { return JSON.parse(store.getItem(k)); } catch { return null; } };
+const keep = (store, k, v) => { try { v ? store.setItem(k, JSON.stringify(v)) : store.removeItem(k); return true; } catch { return false; } };
+let me = null;     // { role, code, name, id }
+let room = null;   // ホストだけが持つ部屋の全体
+let S = null;      // 画面に出す状態
+const self = () => S.players.find((p) => p.id === me.id);
+const isHost = () => me.role === 'host';
+
+/* ホスト */
+const HOST_ID = newId();
+let seq = 0;
+function share(extra = {}) {
+  seq = Math.max(seq + 1, Date.now());
+  send('down', { n: seq, h: HOST_ID, s: view(room, Date.now()), ...extra });
+}
+function hostDo(m) {
+  act(room, me.id, m, true, Date.now());
+  settle();
+}
+function settle() {
+  const saved = keep(localStorage, HOST, { code: me.code, id: me.id, room, t: Date.now() });
+  $('saveNote').textContent = saved ? '' : 'このブラウザでは保存できません。再読み込みすると部屋が消えます。';
+  S = view(room, Date.now());
+  share(); render();
+}
+function hostHears(way, m, first) {
+  if (way === 'down') { if (!me && !first && m.h !== HOST_ID) taken = true; return; }
+  if (!me || !m || typeof m.id !== 'string' || (m.id === me.id)) return;
+  if (m.a === 'hi') { share(); return; }
+  const err = act(room, m.id, m, false, Date.now());
+  if (err) share({ no: { id: m.id, err } }); else settle();
+}
+let taken = false;
+async function host(code, name, again) {
+  taken = false;
+  if (!await open(code, true, hostHears)) throw '部屋の置き場所につながらない。通信を確かめて、もう一度押す。';
+  send('up', { a: 'hi', id: HOST_ID });
+  await wait(2500); // 同じIDの部屋が開いていれば、この間に返事が来る
+  if (taken) throw 'そのルームIDは使われている。別のIDにする。';
+  const old = recall(localStorage, HOST);
+  const back = old && old.code === code && Date.now() - old.t < 12 * 3600e3 && valid(old.room);
+  room = back ? old.room : fresh();
+  if (!back) await erase('/up'); // 前に同じIDで遊んだときの操作を残さない
+  const id = back ? old.id : newId();
+  if (name && !room.players.some((p) => p.id === id)) {
+    const err = act(room, id, { a: 'join', name }, false, Date.now());
+    if (err) throw err;
+  }
+  me = { role: 'host', code, name, id };
+  enter(again || !name ? null : 'pick');
+  settle();
+}
+
+/* 参加者 */
+let seen = 0, heard = 0, queue = [], waiting = null, stamp = 0;
+function guestHears(way, m) {
+  if (way !== 'down') return;
+  if (!m) { if (me) eject('ホストが部屋を閉じた。'); return; }
+  if (m.no && m.no.id === waiting?.id) { waiting.fail(m.no.err); return; }
+  if (!(m.n > seen)) return;
+  const mine = m.s.players.find((p) => p.id === (me || waiting)?.id);
+  if (!mine) { if (me) eject('部屋から外れた。続けるなら、もう一度入室する。'); return; }
+  seen = m.n; heard = Date.now(); S = m.s;
+  if (!me) { waiting.done(); return; }
+  if (queue[0] && mine.ack >= queue[0].m) { queue.shift(); if (queue[0]) send('up', queue[0]); }
+  render();
+}
+async function join(code, name, id) {
+  seen = 0; queue = [];
+  if (!await open(code, false, guestHears)) throw '部屋の置き場所につながらない。通信を確かめて、もう一度押す。';
+  try {
+    await new Promise((done, fail) => {
+      waiting = { id, done, fail };
+      const ask = () => send('up', { a: 'join', id, name });
+      ask(); waiting.tick = setInterval(ask, 1500);
+      setTimeout(fail, 9000, 'そのIDの部屋が見つからない。IDと、ホストが部屋を開いているかを確かめる。');
+    });
+  } catch (e) { erase('/up/' + id); throw e; } finally { clearInterval(waiting.tick); waiting = null; }
+  me = { role: 'guest', code, name, id };
+  keep(localStorage, GUEST, me);
+  enter('hand'); render();
+}
+// 届くまで送り直す。順番を守るため1つずつ送る
+function guestDo(m) {
+  stamp = Math.max(stamp + 1, Date.now());
+  queue.push({ ...m, id: me.id, m: stamp });
+  if (queue.length === 1) send('up', queue[0]);
+}
+setInterval(() => {
+  if (!me) return;
+  if (link.es.readyState === 2) link.listen(); // 自動でつなぎ直さない切れ方をしたとき
+  const cut = link.es.readyState !== 1;
+  if (isHost()) { if (link.unsent) share(); lost(cut || !!link.unsent); return; }
+  if (queue[0]) send('up', queue[0]);
+  else if (Date.now() - heard > 30000) send('up', { a: 'hi', id: me.id });
+  lost(cut || Date.now() - heard > 60000);
+}, 2000);
+function lost(on) {
+  if ($('lost').hidden === !on) return;
+  $('lost').hidden = !on;
+  $('lost').textContent = !on ? '' : isHost() ? '通信が切れた。つなぎ直している。' : 'ホストとつながらない。つなぎ直している。';
+}
+function eject(why) {
+  keep(localStorage, GUEST, null); leaveScreen();
+  $('joinErr').textContent = why;
+}
+const doIt = (m) => (isHost() ? hostDo(m) : guestDo(m));
+
+/* ---- 入口 ---- */
+const LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 見間違えやすい I L O 0 1 は使わない
+const suggest = () => Array.from({ length: 6 }, () => LETTERS[rand(LETTERS.length)]).join('');
+function enter(to) {
+  keep(sessionStorage, SESSION, me);
+  shown = {}; editing = false;
+  $('entry').hidden = true;
+  for (const id of ['bar', 'foot', 'timer']) $(id).hidden = false;
+  $('code').textContent = me.code;
+  $('resetBtn').hidden = !isHost();
+  $('leaveBtn').textContent = isHost() ? '部屋を閉じる' : '部屋を出る';
+  if (to) history.replaceState(null, '', '#' + to);
+  else if (!me.name) history.replaceState(null, '', '#pick');
+}
+function leaveScreen() {
+  shut(); me = room = S = null;
+  keep(sessionStorage, SESSION, null);
+  history.replaceState(null, '', location.pathname);
+  $('entry').hidden = false; $('lost').hidden = true;
+  for (const id of ['bar', 'foot', 'timer']) $(id).hidden = true;
+  views.forEach((v) => { $('v-' + v).hidden = true; });
+  boxes.forEach((b) => { b.checked = false; }); $('skill').value = '';
+  clearInterval(ticking); ticking = 0;
+  $('hostCode').value = suggest();
+  $('joinErr').textContent = $('hostErr').textContent = '';
+}
+async function attempt(kind, busy, work) {
+  const btns = [...document.querySelectorAll('.door .go')], err = $(kind + 'Err');
+  btns.forEach((b) => { b.disabled = true; }); err.textContent = busy;
+  try { await work(); err.textContent = ''; $('main').focus(); scrollTo(0, 0); }
+  catch (e) { shut(); me = room = null; err.textContent = typeof e === 'string' ? e : 'うまく開けなかった。ページを読み直して、もう一度試す。'; if (typeof e !== 'string') console.error(e); }
+  btns.forEach((b) => { b.disabled = false; });
+}
+$('joinForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const code = normal($('joinCode').value), name = clean($('joinName').value, 20);
+  if (code.length < 4 || !name) { $('joinErr').textContent = 'ルームIDと名前の両方を書く。'; return; }
+  const old = recall(localStorage, GUEST); // 同じ部屋に同じ名前で戻ったら、手札を引き継ぐ
+  attempt('join', '部屋を探している…', () => join(code, name, old?.code === code && old.name === name ? old.id : newId()));
+});
+$('hostForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const code = normal($('hostCode').value);
+  if (code.length < 4) { $('hostErr').textContent = 'ルームIDは4文字以上にする。'; return; }
+  attempt('host', '部屋を作っている…', () => host(code, clean($('hostName').value, 20)));
+});
+$('copyBtn').addEventListener('click', async () => {
+  const text = `命鯉ゲーム\n${location.origin + location.pathname}\nルームID: ${me.code}`;
+  try { await navigator.clipboard.writeText(text); $('copyBtn').textContent = 'コピーした'; }
+  catch { $('copyBtn').textContent = 'コピーできない'; }
+  setTimeout(() => { $('copyBtn').textContent = '招待をコピー'; }, 2000);
+});
+addEventListener('beforeunload', (e) => { if (me && isHost() && S.players.length > 1) e.preventDefault(); });
+
+/* ---- 描画 ---- */
+// 「3か月」のような数字と単位、短いカギカッコ、文末の数文字を途中で折り返させない（1文字だけ次の行に残るのを防ぐ）
+function put(el, text) {
+  const line = document.createElement('span');
+  text.split(/(「[^」]{1,6}」|\d+(?:か月|.)|.{2,4}$)/).forEach((part, i) => {
+    if (i % 2 === 0) { line.append(part); return; }
+    const span = document.createElement('span');
+    span.className = 'nowrap'; span.textContent = part; line.append(span);
+  });
+  el.replaceChildren(line);
+}
+function deal(el) {
+  el.classList.remove('dealt'); void el.offsetWidth; el.classList.add('dealt');
+}
+// 前に描いた内容と同じなら描き直さない（読み上げの繰り返しと、押そうとしたボタンの消失を防ぐ）
+let shown = {};
+function changed(k, v) {
+  const t = JSON.stringify(v), first = !(k in shown), diff = shown[k] !== t;
+  shown[k] = t;
+  return diff ? (first ? 'first' : 'diff') : '';
+}
+function render() {
+  if (!S) return;
+  route(); renderHand(); renderNeeds(); renderPick(); syncTimer();
+}
+
+/* 下っ端 */
+const cardOf = (kind) => document.querySelector(`[data-kind=${kind}]`);
+const boxes = ['can', ...kinds].map((k) => $('use-' + k));
+let editing = false;
+
+function renderHand() {
+  const p = self();
+  $('navHand').hidden = !p;
+  if (!p) return;
+  const write = editing || !p.skill;
+  $('skillForm').hidden = !write;
+  $('skillFace').hidden = write;
+  if (changed('skill', p.skill) === 'diff' && p.skill) deal(document.querySelector('.can'));
+  put($('skillFace').querySelector('.say'), p.skill);
+  for (const k of kinds) {
+    const how = changed(k, p[k]);
+    if (!how) continue;
+    const card = cardOf(k), has = p[k].length > 0;
+    card.querySelector('.back').hidden = has;
+    card.querySelector('.face').hidden = !has;
+    put(card.querySelector('.say'), has ? CARDS[k][p[k][0]] : '');
+    $('use-' + k).checked = false;
+    if (how === 'diff' && has) deal(card);
+  }
+  renderUse();
+}
+const missing = (p) => [!p.skill || editing, !p.neta.length, !p.shibari.length].filter(Boolean).length;
+function renderUse() {
+  const p = self(), n = boxes.filter((b) => b.checked).length, miss = missing(p);
+  $('useBtn').hidden = miss > 1;
+  $('handNote').textContent =
+    n === 3 ? '3枚全部使った。芸術点+1。'
+    : n === 2 ? '2枚使った。もう1枚使うと芸術点+1。'
+    : n === 1 ? '1枚使った。あと1枚は使う。'
+    : miss ? `あと${miss}枚で手札がそろう。`
+    : '命乞いが終わったら、使ったカードの「使った」を押す。';
+}
+boxes.forEach((b) => b.addEventListener('change', renderUse));
+
+$('skillForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = clean($('skill').value, 40);
+  if (!v) { $('skill').value = ''; $('skill').reportValidity(); return; } // 空白だけの入力
+  editing = false; doIt({ a: 'skill', text: v });
+});
+$('rewrite').addEventListener('click', () => {
+  editing = true; $('use-can').checked = false; $('skill').value = self().skill; renderHand(); $('skill').focus();
+});
+for (const k of kinds) cardOf(k).querySelector('.back').addEventListener('click', () => doIt({ a: 'draw', kinds: [k] }));
+$('useBtn').addEventListener('click', () => {
+  const n = boxes.filter((b) => b.checked).length;
+  if (n < 2) { $('handNote').textContent = '使ったカードを2枚以上選んでから押す。'; return; }
+  const used = kinds.filter((k) => $('use-' + k).checked);
+  boxes.forEach((b) => { b.checked = false; });
+  doIt({ a: 'draw', kinds: used });
+  $('handNote').textContent = (n === 3 ? '芸術点+1。' : '')
+    + used.map((k) => ({ neta: 'ネタ', shibari: '縛り' })[k]).join('と') + 'を引き直した。';
+});
+
+/* ボス */
+const bossName = () => S.players.find((p) => p.id === S.boss)?.name || '';
+function renderNeeds() {
+  const hand = S.needs, lead = isHost() || S.boss === me.id, how = changed('needs', hand);
+  if (how) {
+    $('needs').replaceChildren(...[0, 1].map((i) => {
+      const li = document.createElement('li');
+      if (hand.length) put(li, CARDS.needs[hand[i]]);
+      else {
+        li.className = 'empty';
+        li.innerHTML = '<svg viewBox="-134 -90 262 142" role="img" aria-label="まだ引いていないカード"><use href="#carp"/></svg>';
+      }
+      return li;
+    }));
+    if (how === 'diff' && hand.length) [...$('needs').children].forEach(deal);
+  }
+  $('needBtn').hidden = !lead;
+  $('needBtn').textContent = hand.length ? '次の2枚を引く' : '悩みを2枚引く';
+  $('needNote').textContent = !lead ? (S.boss ? `今のボスは${bossName()}。カードはボスが引く。` : 'ボスはまだ決まっていない。')
+    : hand.length ? '今の2枚は山札の一番下に戻る。' : '引いたカードは、部屋の全員の画面に出る。';
+}
+$('needBtn').addEventListener('click', () => doIt({ a: 'needs' }));
+
+/* 部屋とボス決め */
+function renderPick() {
+  const how = changed('pick', [S.boss, S.players.map((p) => [p.id, p.name, p.done])]);
+  if (!how) return;
+  $('names').replaceChildren(...S.players.map((p) => {
+    const li = document.createElement('li'), name = document.createElement('span'), mark = document.createElement('span');
+    name.textContent = p.name + (p.id === me.id ? '（自分）' : '');
+    if (p.done) { mark.className = 'done'; mark.textContent = p.id === S.boss ? '今のボス' : 'ボス済み'; }
+    li.append(name, mark);
+    if (isHost() && p.id !== me.id) {
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'text-btn'; del.textContent = '外す';
+      del.setAttribute('aria-label', p.name + 'を部屋から外す');
+      del.addEventListener('click', () => confirmDo(`${p.name}を部屋から外しますか？`, '手札は山札に戻ります。もう一度入室はできます。', '外す', () => hostDo({ a: 'kick', who: p.id })));
+      li.append(del);
+    }
+    return li;
+  }));
+  const total = S.players.length, rest = S.players.filter((p) => !p.done).length, finished = total > 0 && !rest;
+  $('count').textContent = `部屋にいる人（${total}人）`;
+  $('pickLead').textContent = isHost() ? '参加者がそろったら、くじを引く。結果は全員の画面に出る。' : 'くじはホストが引く。結果はここに出る。';
+  $('nameNote').textContent = total < 2 && isHost() ? 'ルームIDを伝えて、参加者を待つ。' : '';
+  $('who').hidden = !S.boss;
+  $('who').textContent = bossName();
+  $('what').textContent =
+    !total ? '参加者を待っている。'
+    : finished ? '全員がボスをやった。最多得点の人が勝ち。'
+    : (S.boss ? (S.boss === me.id ? 'あなたがボス。\n' : '今のボス。\n') : '') + `まだの人は${rest}人。`;
+  $('pickBtn').hidden = !isHost() || !rest;
+  $('againBtn').hidden = !isHost() || !finished;
+  if (how === 'diff' && S.boss && changed('boss', S.boss)) deal($('who'));
+}
+$('pickBtn').addEventListener('click', () => { hostDo({ a: 'pick' }); if ($('pickBtn').hidden) $('againBtn').focus(); });
+$('againBtn').addEventListener('click', () => { hostDo({ a: 'again' }); $('pickBtn').focus(); });
+
+// 連打で2回引いてしまうのを防ぐ
+document.addEventListener('click', (e) => {
+  if (e.detail > 1 && e.target.closest('[data-once]')) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
+/* タイマー。ホストかボスが動かし、全員に同じ残り時間を出す */
+let left = 60000, end = 0, ticking = 0;
+function paintTimer() {
+  const s = Math.ceil(left / 1000), over = s === 0;
+  $('clock').textContent = over ? '時間切れ' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  $('clock').setAttribute('aria-live', over ? 'assertive' : 'off');
+  $('swim').style.transform = `translateX(${(1 - s / 60) * 100}%)`;
+  $('timer').classList.toggle('over', over);
+  $('timer').classList.toggle('running', !!ticking);
+  $('startBtn').textContent = ticking ? '止める' : '開始';
+}
+function tick() { left = Math.max(0, end - Date.now()); if (!left) { clearInterval(ticking); ticking = 0; } paintTimer(); }
+function syncTimer() {
+  $('timerBtns').hidden = !(isHost() || S.boss === me.id);
+  clearInterval(ticking); ticking = 0;
+  left = S.timer.left; end = Date.now() + left;
+  if (S.timer.on) ticking = setInterval(tick, 200);
+  paintTimer();
+}
+$('startBtn').addEventListener('click', () => doIt({ a: 'go' }));
+$('rewindBtn').addEventListener('click', () => doIt({ a: 'rewind' }));
+
+/* 確認してから行う操作 */
+let onYes = null;
+function confirmDo(title, text, yes, fn) {
+  $('t-ask').textContent = title; $('askText').textContent = text; $('askYes').textContent = yes;
+  onYes = fn; $('ask').returnValue = ''; $('ask').showModal();
+}
+$('ask').addEventListener('close', () => { if ($('ask').returnValue === 'yes') onYes(); });
+$('resetBtn').addEventListener('click', () => confirmDo('全部を最初に戻しますか？',
+  '全員のできること、引いたカード、ボス済みの印が消えます。部屋の人は残ります。元には戻せません。', '最初に戻す', () => hostDo({ a: 'reset' })));
+$('leaveBtn').addEventListener('click', () => (isHost()
+  ? confirmDo('部屋を閉じますか？', '参加者は全員、入口の画面に戻ります。', '部屋を閉じる', async () => {
+    keep(localStorage, HOST, null); await erase(''); leaveScreen();
+  })
+  : confirmDo('部屋を出ますか？', '手札は山札に戻ります。', '部屋を出る', async () => {
+    keep(localStorage, GUEST, null); await send('up', { a: 'leave', id: me.id }); if (me) leaveScreen();
+  })));
+
+/* 画面の切り替え */
+const views = ['hand', 'boss', 'pick', 'rule'];
+let at = 'hand';
+function route() {
+  if (!S) return;
+  const h = location.hash.slice(1);
+  if (views.includes(h)) at = h;
+  if (at === 'hand' && !self()) at = 'pick';
+  views.forEach((v) => { $('v-' + v).hidden = v !== at; });
+  document.querySelectorAll('nav a').forEach((a) => {
+    if (a.hash === '#' + at) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+addEventListener('hashchange', route);
+
+/* 再読み込みしたら、同じ部屋に戻る */
+$('hostCode').value = suggest();
+const before = recall(sessionStorage, SESSION);
+if (before) {
+  const hosting = before.role === 'host';
+  $(hosting ? 'hostCode' : 'joinCode').value = before.code;
+  $(hosting ? 'hostName' : 'joinName').value = before.name;
+  attempt(hosting ? 'host' : 'join', '部屋に戻っている…', () => (hosting ? host(before.code, before.name, true) : join(before.code, before.name, before.id)));
+}
+</script>
+</body>
+</html>
