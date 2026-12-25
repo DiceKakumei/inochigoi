@@ -213,17 +213,36 @@ dialog .erase{background:var(--red)}
 #cardList label{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px;background:var(--ink);color:var(--paper);font-weight:800;line-height:1.5;overflow-wrap:anywhere;cursor:pointer}
 #cardList input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--gold)}
 #cardList label:not(:has(:checked)) span{text-decoration:line-through;opacity:.75}
+#choices .both{grid-column:1/-1;background:var(--ink);color:var(--paper)}
 #choices .keep{grid-column:1/-1;justify-self:center}
 /* 次の人を、画面いっぱいに知らせる */
-#call{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:clamp(20px,5vw,64px);background:var(--red);color:var(--paper)}
-#call[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
-#call p{margin:0;font-size:26px;font-weight:800}
-#call h2{max-width:100%;padding:12px 40px 20px;background:var(--ink);font-size:clamp(44px,10vw,120px);line-height:1.2;overflow-wrap:anywhere;clip-path:polygon(0 6%,99% 0,100% 94%,1% 100%)}
-#call .callTime{display:flex;align-items:baseline;gap:18px}
-#call .callTime b{font-size:56px;line-height:1.2;font-variant-numeric:tabular-nums}
-#call ul{display:grid;gap:8px;max-width:680px;padding:0;list-style:none}
-#call li{padding:10px 22px;background:var(--paper);color:var(--ink);font-size:20px;font-weight:800;line-height:1.5}
-#call .go{background:var(--gold);color:var(--ink)}
+#call{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:clamp(12px,3vw,40px);background:var(--ink);color:var(--ink)}
+#call[open]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,660px) minmax(0,.35fr);align-items:center}
+.callfield{position:absolute;inset:0;width:100%;height:100%}
+.callboss{position:absolute;left:-2%;bottom:0;height:88%;color:var(--ink);animation:callboss .45s cubic-bezier(.2,.8,.3,1)}
+.callbox{grid-column:2;position:relative;display:block!important;max-height:100%;overflow-y:auto;padding:clamp(24px,4vw,44px);background:var(--paper);clip-path:polygon(0 2%,99% 0,100% 98%,1.5% 100%);animation:deal .4s cubic-bezier(.2,.8,.3,1)}
+#call p,#call ul{margin:0}
+#callLead{font-size:24px;font-weight:800}
+#call h2{margin:2px 0 18px;font-size:clamp(48px,7vw,92px);line-height:1.2;overflow-wrap:anywhere}
+#call h2.long{font-size:clamp(30px,4.4vw,52px)}
+#callSub{font-weight:800}
+#callNeeds{display:grid;gap:6px;padding:8px 0 0;list-style:none}
+#callNeeds li{padding:10px 16px;background:var(--ink);color:var(--paper);font-size:19px;font-weight:800;line-height:1.5}
+#call .calltiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+#call .choice{padding:16px 10px}
+#call .choice svg{max-width:150px}
+#call .choice span{font-weight:800;white-space:nowrap}
+#call .choice b{font-size:26px;line-height:1.4}
+#call #callClock{font-size:44px;line-height:1.1;font-variant-numeric:tabular-nums}
+@keyframes callboss{from{transform:translateX(-60%)}}
+@media (max-width:760px){
+  #call[open]{grid-template-columns:1fr;align-items:end}
+  .callbox{grid-column:1}
+  .callfield{width:175%}
+  #call .choice{padding-inline:4px}
+  .callboss{left:50%;bottom:auto;top:3%;height:46%;margin-left:-35vw}
+  #callNeeds li{font-size:17px}
+}
 #decide{width:min(640px,calc(100vw - 32px));max-width:none}
 dialog .choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 dialog .choices.two{grid-template-columns:1fr 1fr}
@@ -431,7 +450,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
   <div class="bossrow">
     <div><button type="button" class="go" id="needBtn" data-once></button><p id="needNote"></p></div>
     <div><h3>命乞いを聞いたら</h3>
-      <ul><li>1人終わるごとに、本当に使えたカードを確かめて、許すか刺身にするかを選ぶ。何人刺身にしてもよい。</li><li>許したら、解決した悩みを1枚選んで引き直す。</li><li>済んだ人の判定は、「判定を変える」でいつでも変えられる。</li><li>全員終わったら、MVPを1人選んで理由を言う。刺身にした人も選べる。</li></ul></div>
+      <ul><li>1人終わるごとに、本当に使えたカードを確かめて、許すか刺身にするかを選ぶ。何人刺身にしてもよい。</li><li>許したら、解決した悩みを選んで引き直す。両方でもよい。</li><li>済んだ人の判定は、「判定を変える」でいつでも変えられる。</li><li>全員終わったら、MVPを1人選んで理由を言う。刺身にした人も選べる。</li></ul></div>
   </div>
 </section>
 
@@ -470,7 +489,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
       <li>ボスは悩みのカードを2枚引いて読み上げる。</li>
       <li>番が来たら、まずシンキングタイム。長さはホストが「部屋」の画面で決める。</li>
       <li>続けて1分で命乞いをする。3枚のうち2枚以上を使う。組み合わせは自由。ネタと縛りは、話し始めるまでに1ラウンド1回だけ引き直せる。</li>
-      <li>1人終わるごとに、ボスは本当に使えたカードを確かめ、許すか刺身（処刑）にするかを選ぶ。何人刺身にしてもよい。許したら、解決した悩みを1枚引き直す。</li>
+      <li>1人終わるごとに、ボスは本当に使えたカードを確かめ、許すか刺身（処刑）にするかを選ぶ。何人刺身にしてもよい。許したら、解決した悩みを引き直す。両方でもよい。</li>
       <li>判定の10秒後に、次の人の番が自動で始まる。たらい回しなどで気が変わったら、ボスは済んだ人の判定も変えられる。</li>
       <li>全員終わったら、ボスは一番いい命乞いをしたMVPを1人選び、理由を言う。刺身にした人も選べる。</li>
       <li>使ったネタと縛りは、次のラウンドで新しいカードに替わる。使っていないカード、ボスが認めなかったカード、できることは手元に残る。</li>
@@ -507,12 +526,19 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
   <div class="choices" id="choices"></div>
 </dialog>
 
-<dialog id="call" aria-labelledby="callName">
-  <p id="callLead"></p>
-  <h2 id="callName"></h2>
-  <p class="callTime"><span id="callLabel"></span><b id="callClock"></b></p>
-  <ul id="callNeeds"></ul>
-  <button type="button" class="go" id="callBtn"></button>
+<dialog id="call" aria-labelledby="callLead callName">
+  <svg class="callfield" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--red)" d="M0 0H58L34 100H0Z"/><path fill="var(--gold)" d="M58 0H64L42 100H34Z"/></svg>
+  <svg class="callboss" viewBox="-152 -130 304 392" aria-hidden="true"><use href="#boss"/></svg>
+  <div class="callbox">
+    <p id="callLead"></p>
+    <h2 id="callName"></h2>
+    <p id="callSub">ボスの悩み</p>
+    <ul id="callNeeds"></ul>
+    <div class="calltiles">
+      <p class="choice"><svg viewBox="-134 -90 262 142" aria-hidden="true"><use href="#carp"/></svg><span id="callLabel"></span><b id="callClock"></b></p>
+      <button type="button" class="choice sashimi" id="callBtn"><svg viewBox="-134 -90 262 142" aria-hidden="true"><use href="#carp"/><path class="slices" d="M-62-90-78 60M-22-90-38 60M18-90 2 60M58-90 42 60"/></svg><b></b></button>
+    </div>
+  </div>
 </dialog>
 
 <dialog id="ask" aria-labelledby="t-ask">
@@ -745,7 +771,8 @@ function act(r, id, m, host, now) {
       const first = !q.verdict;
       q.verdict = m.v; q.no = q.used.filter((k) => Array.isArray(m.no) && m.no.includes(k));
       if (first) {
-        if (m.v === 'ok' && [0, 1].includes(m.need) && r.needs.length) swapNeed(r, m.need); // 解決した悩みを替える
+        const need = m.v === 'ok' && r.needs.length && Array.isArray(m.need) ? [0, 1].filter((i) => m.need.includes(i)) : [];
+        if (need.length === 2) swap(r, r, 'needs', 2); else if (need.length) swapNeed(r, need[0]); // 解決した悩みを替える
         r.last = q.id; r.turn = nextTurn(r); setStep(r, r.turn ? 'wait' : 'ready', now);
       }
     }
@@ -1186,11 +1213,13 @@ function renderCall(at) {
   if ($('call').open) $('call').close();
   if (!on || document.querySelector('dialog[open]')) return;
   const mine = S.turn === me.id;
-  $('callLead').textContent = speakers(S).some((p) => p.verdict) ? '次は' : '最初は';
-  $('callName').textContent = mine ? 'あなたの番' : nameOf(S.turn);
+  $('callLead').textContent = speakers(S).some((p) => p.verdict) ? '次に命乞いをするのは' : '最初に命乞いをするのは';
+  $('callName').textContent = mine ? 'あなた' : nameOf(S.turn);
+  $('callName').className = $('callName').textContent.length > 6 ? 'long' : '';
+  $('callSub').hidden = !S.needs.length;
   $('callLabel').textContent = at === 'think' ? 'シンキングタイム' : '話す時間';
   $('callNeeds').replaceChildren(...S.needs.map((i) => { const li = document.createElement('li'); put(li, CARDS.needs[i]); return li; }));
-  $('callBtn').textContent = mine ? '手札を見る' : '閉じる';
+  $('callBtn').lastElementChild.textContent = mine ? '手札を見る' : '閉じる';
   $('call').showModal(); callOff = setTimeout(() => $('call').close(), 4000);
 }
 const idleKey = (at) => (at === 'talk' ? called : ''); // 考える時間から話す時間に移っても、もう一度は出さない
@@ -1224,13 +1253,13 @@ function askVerdict(id) {
     choice('刺身にする', '次のラウンドで復活', CUT, 'sashimi', () => send('sashimi')));
 }
 function askNeed(fn) {
-  $('t-decide').textContent = '解決した悩みはどちらか';
-  $('decideText').textContent = '選んだ1枚を引き直す。もう1枚は次の人にも残る。';
+  $('t-decide').textContent = '解決した悩みはどれか';
+  $('decideText').textContent = '解決した悩みを引き直す。残した悩みは、次の人にも残る。';
   $('cardCheck').hidden = true;
   const keep = document.createElement('button');
-  keep.type = 'button'; keep.className = 'text-btn keep'; keep.textContent = 'どちらも残す'; keep.addEventListener('click', () => fn());
+  keep.type = 'button'; keep.className = 'text-btn keep'; keep.textContent = 'どちらも残す'; keep.addEventListener('click', () => fn([]));
   $('choices').className = 'choices needpick';
-  $('choices').replaceChildren(...S.needs.map((c, i) => choice(CARDS.needs[c], '', '', '', () => fn(i))), keep);
+  $('choices').replaceChildren(...S.needs.map((c, i) => choice(CARDS.needs[c], '', '', '', () => fn([i]))), choice('両方とも解決した', '', '', 'both', () => fn([0, 1])), keep);
   $('choices').querySelector('button').focus();
 }
 // 判定が済んだ人を選んで、判定を変える（たらい回しなど）
