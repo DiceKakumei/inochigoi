@@ -150,6 +150,8 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:4px solid var(--in
 .names{padding:0;list-style:none}
 .names li{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:12px;min-height:48px;font-size:19px;font-weight:800;line-height:1.4}
 .names .pt{margin-left:12px;font-size:22px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.usedlist .no,.played .no span{text-decoration:line-through}
+.needs .text-btn{justify-self:start;align-self:end;padding-left:0}
 .usedlist{grid-column:1/-1;display:grid;gap:2px;padding:0 0 10px 14px;font-size:16px;font-weight:500;overflow-wrap:anywhere}
 .names .done{opacity:1;font-size:16px;background:var(--ink);color:var(--paper);padding:2px 10px}
 .verdict{position:relative;overflow:hidden;min-height:390px;padding:30px 34px;background:var(--red);color:var(--paper);display:flex;flex-direction:column;align-items:flex-start;gap:16px;clip-path:polygon(4% 0,100% 2%,98% 100%,0 98%)}
@@ -159,7 +161,15 @@ textarea:focus-visible,input[type=text]:focus-visible{outline:4px solid var(--in
 .verdict .what{white-space:pre-line;font-size:24px;font-weight:800;line-height:1.5;max-width:13em}
 .verdict .go{margin-top:auto;background:var(--gold);color:var(--ink)}
 
+.names+.set{margin-top:26px}
+.think{display:flex;gap:18px;margin-top:8px}
+.think label{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:800}
+.think select{min-height:48px;padding:6px 10px;border:3px solid var(--ink);border-radius:0;background:var(--paper);color:var(--ink);font:800 19px/1.4 inherit;font-family:inherit}
+
 /* ルール */
+.film{max-width:860px;margin:0 0 30px}
+.film video{display:block;width:100%;height:auto;background:var(--ink)}
+.film figcaption{margin-top:8px;font-size:16px}
 .rules{display:grid;grid-template-columns:1.5fr 1fr;gap:32px 56px;align-items:start}
 .rules h3{margin-bottom:10px}
 .rules ol{padding-left:1.6em;font-size:17px}
@@ -189,6 +199,7 @@ footer p{font-weight:800}
 .timer .text-btn{font-size:19px}
 .timer .go{min-width:112px;padding-inline:18px}
 .over{background:var(--red);color:var(--paper)}
+.timer.pause{background:var(--paper)}
 .over .knife{transform:none}
 
 dialog{margin:auto;max-width:min(480px,calc(100vw - 32px));border:0;padding:32px;background:var(--paper);color:var(--ink);overscroll-behavior:contain}
@@ -196,6 +207,23 @@ dialog::backdrop{background:var(--ink);opacity:.8}
 dialog p{margin:10px 0 22px}
 dialog div{display:flex;flex-wrap:wrap;gap:10px}
 dialog .erase{background:var(--red)}
+#cardCheck{margin:0 0 20px;padding:0;border:0;min-width:0}
+#cardCheck legend{margin-bottom:8px;padding:0;font-weight:800}
+#cardList{display:grid;gap:6px}
+#cardList label{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 12px;background:var(--ink);color:var(--paper);font-weight:800;line-height:1.5;overflow-wrap:anywhere;cursor:pointer}
+#cardList input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--gold)}
+#cardList label:not(:has(:checked)) span{text-decoration:line-through;opacity:.75}
+#choices .keep{grid-column:1/-1;justify-self:center}
+/* 次の人を、画面いっぱいに知らせる */
+#call{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:clamp(20px,5vw,64px);background:var(--red);color:var(--paper)}
+#call[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+#call p{margin:0;font-size:26px;font-weight:800}
+#call h2{max-width:100%;padding:12px 40px 20px;background:var(--ink);font-size:clamp(44px,10vw,120px);line-height:1.2;overflow-wrap:anywhere;clip-path:polygon(0 6%,99% 0,100% 94%,1% 100%)}
+#call .callTime{display:flex;align-items:baseline;gap:18px}
+#call .callTime b{font-size:56px;line-height:1.2;font-variant-numeric:tabular-nums}
+#call ul{display:grid;gap:8px;max-width:680px;padding:0;list-style:none}
+#call li{padding:10px 22px;background:var(--paper);color:var(--ink);font-size:20px;font-weight:800;line-height:1.5}
+#call .go{background:var(--gold);color:var(--ink)}
 #decide{width:min(640px,calc(100vw - 32px));max-width:none}
 dialog .choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
 dialog .choices.two{grid-template-columns:1fr 1fr}
@@ -268,13 +296,17 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
   .track .knife{height:32px;top:1px}
   .clock{gap:10px}
   .clock output{font-size:32px}
-  .timer h2{display:none}
+  .timer h2{font-size:15px}
+  .timer .clock{flex-direction:column;align-items:flex-start;gap:0}
+  .timer .text-btn{white-space:nowrap}
   .timer .text-btn{padding-inline:8px;font-size:17px}
   .stage{padding:8px 16px}
   .now{font-size:17px;min-height:40px}
   .played{grid-template-columns:1fr;gap:5px}
   .played li{flex-direction:row;gap:10px;margin-top:4px;padding:6px 14px;font-size:16px}
-  .played b{flex:none;font-size:15px;line-height:1.5}
+  .played li{flex-wrap:wrap;gap:0 10px}
+  .played b{font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+  .played span{flex:1 1 9em}
   .two .choice{font-size:21px}
   .timer .go{min-width:98px;min-height:48px;padding-inline:12px}
 }
@@ -314,7 +346,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
 </header>
 
 <section class="stage" id="stage" aria-label="今の命乞い" hidden>
-  <div class="now"><select id="turn" aria-label="命乞いをする人"></select><p id="now" role="status"></p><button type="button" class="go" id="decideBtn"></button></div>
+  <div class="now"><select id="turn" aria-label="命乞いをする人"></select><p id="now" role="status"></p><button type="button" class="text-btn" id="fixBtn" hidden>判定を変える</button><button type="button" class="go" id="decideBtn"></button></div>
   <ul class="played" id="played" aria-live="polite"></ul>
 </section>
 <div class="bar" id="bar" hidden>
@@ -360,7 +392,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
 
 <section class="view" id="v-hand" aria-labelledby="t-hand" hidden>
   <h2 id="t-hand">手札3枚で命乞いをする</h2>
-  <p class="lead">1人1分。3枚のうち2枚以上を使う。「使う」を押すと、カードの中身が全員の画面に出る。</p>
+  <p class="lead">考える時間のあと、1人1分で話す。3枚のうち2枚以上を使う。「使う」を押すと、カードの中身が全員の画面に出る。</p>
   <div class="cards">
     <article class="card can" aria-labelledby="t-can">
       <h3 id="t-can">できること</h3>
@@ -388,6 +420,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
   </div>
   <div class="finish">
     <p id="handNote" role="status"></p>
+    <button type="button" class="go" id="redoBtn" data-once hidden>ネタと縛りを引き直す（1回だけ）</button>
   </div>
 </section>
 
@@ -398,7 +431,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
   <div class="bossrow">
     <div><button type="button" class="go" id="needBtn" data-once></button><p id="needNote"></p></div>
     <div><h3>命乞いを聞いたら</h3>
-      <ul><li>1人終わるごとに、許すか刺身にするかを選ぶ。何人刺身にしてもよい。</li><li>全員終わったら、MVPを1人選んで理由を言う。刺身にした人も選べる。</li></ul></div>
+      <ul><li>1人終わるごとに、本当に使えたカードを確かめて、許すか刺身にするかを選ぶ。何人刺身にしてもよい。</li><li>許したら、解決した悩みを1枚選んで引き直す。</li><li>済んだ人の判定は、「判定を変える」でいつでも変えられる。</li><li>全員終わったら、MVPを1人選んで理由を言う。刺身にした人も選べる。</li></ul></div>
   </div>
 </section>
 
@@ -410,6 +443,9 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
       <h3 id="count"></h3>
       <p class="note" id="nameNote" role="status"></p>
       <ul class="names" id="names"></ul>
+      <h3 class="set" id="t-think">シンキングタイム</h3>
+      <p id="thinkNote"></p>
+      <div class="think" id="thinkSet" role="group" aria-labelledby="t-think"><label><select id="thinkMin"></select>分</label><label><select id="thinkSec"></select>秒</label></div>
     </div>
     <div class="verdict">
       <svg viewBox="-152 -130 304 392" aria-hidden="true"><use href="#boss"/></svg>
@@ -423,15 +459,21 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
 <section class="view" id="v-rule" aria-labelledby="t-rule" hidden>
   <h2 id="t-rule">ボスの機嫌を取り、処刑を逃れる</h2>
   <p class="lead">あなたはマフィアの下っ端。ヘマをして、ボスに処刑されそうになっている。</p>
+  <figure class="film">
+    <video controls playsinline preload="none" width="1280" height="720" poster="poster.jpg" src="setsumei.mp4" aria-label="命鯉ゲームの説明動画（字幕つき）"></video>
+    <figcaption>説明動画（2分26秒、字幕つき）。声はVOICEVOX:青山龍星、VOICEVOX:白上虎太郎。</figcaption>
+  </figure>
   <div class="rules">
     <div><h3>流れ</h3>
     <ol>
       <li>くじで1人をボスに決める。</li>
       <li>ボスは悩みのカードを2枚引いて読み上げる。</li>
-      <li>下っ端は1人1分で命乞いをする。3枚のうち2枚以上を使う。組み合わせは自由。</li>
-      <li>1人終わるごとに、ボスは許すか刺身（処刑）にするかを選ぶ。何人刺身にしてもよい。</li>
+      <li>番が来たら、まずシンキングタイム。長さはホストが「部屋」の画面で決める。</li>
+      <li>続けて1分で命乞いをする。3枚のうち2枚以上を使う。組み合わせは自由。ネタと縛りは、話し始めるまでに1ラウンド1回だけ引き直せる。</li>
+      <li>1人終わるごとに、ボスは本当に使えたカードを確かめ、許すか刺身（処刑）にするかを選ぶ。何人刺身にしてもよい。許したら、解決した悩みを1枚引き直す。</li>
+      <li>判定の10秒後に、次の人の番が自動で始まる。たらい回しなどで気が変わったら、ボスは済んだ人の判定も変えられる。</li>
       <li>全員終わったら、ボスは一番いい命乞いをしたMVPを1人選び、理由を言う。刺身にした人も選べる。</li>
-      <li>使ったネタと縛りは、次のラウンドで新しいカードに替わる。できることは手元に残る。</li>
+      <li>使ったネタと縛りは、次のラウンドで新しいカードに替わる。使っていないカード、ボスが認めなかったカード、できることは手元に残る。</li>
       <li>刺身になった人も復活する。次のボスは、まだボスをしていない人から自動で決まる。</li>
     </ol>
     <p>全員がボスをやったら終了。最多得点の人が勝ち。</p></div>
@@ -453,7 +495,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
 </footer>
 
 <section class="timer" id="timer" hidden aria-labelledby="t-timer">
-  <div class="clock"><h2 id="t-timer">1人1分</h2><output id="clock" aria-live="off">1:00</output></div>
+  <div class="clock"><h2 id="t-timer"></h2><output id="clock" aria-live="off">1:00</output></div>
   <div class="track" aria-hidden="true"><div class="swim" id="swim"><svg viewBox="-134 -90 262 142"><use href="#carp"/></svg></div><svg class="knife" viewBox="0 0 150 60"><use href="#knife"/></svg></div>
   <div class="btns" id="timerBtns"><button type="button" class="go" id="startBtn">開始</button><button type="button" class="text-btn" id="endBtn">終わり</button><button type="button" class="text-btn" id="rewindBtn">戻す</button></div>
 </section>
@@ -461,7 +503,16 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
 <dialog id="decide" aria-labelledby="t-decide">
   <h2 id="t-decide"></h2>
   <p id="decideText"></p>
+  <fieldset id="cardCheck" hidden><legend>できていないカードは、チェックを外す</legend><div id="cardList"></div></fieldset>
   <div class="choices" id="choices"></div>
+</dialog>
+
+<dialog id="call" aria-labelledby="callName">
+  <p id="callLead"></p>
+  <h2 id="callName"></h2>
+  <p class="callTime"><span id="callLabel"></span><b id="callClock"></b></p>
+  <ul id="callNeeds"></ul>
+  <button type="button" class="go" id="callBtn"></button>
 </dialog>
 
 <dialog id="ask" aria-labelledby="t-ask">
@@ -495,6 +546,26 @@ const CARDS = {
     '表の稼業のラーメン屋に、客が来ない',
     'ボスの誕生日会で流す映像が、まだ白紙',
     '組の思い出動画が300本あるが、誰も見ていない',
+    'アジトの地図が雑すぎて、新入りが毎回迷子になる',
+    'ボスの似顔絵Tシャツを、親戚しか着てくれない',
+    '組の名刺が真っ黒で、名前が読めない',
+    'ボスのサインが、ただの丸に見える',
+    '敵の組にだけ、かっこいいテーマ曲がある',
+    '組のホームページが、10年前から工事中',
+    'ボスの自撮りに、いつも指が写り込む',
+    'ボスの決めゼリフが、毎回すべる',
+    '組の求人に、応募が1件も来ない',
+    'ボスが若者の言葉を使うと、その場が静まり返る',
+    'ボスより、ボスの猫のほうが人気がある',
+    '作戦を説明しても、誰も分かってくれない',
+    '組の年賀状が、毎年同じ絵',
+    'ボスがゲーム実況を始めたが、最初のステージから進めない',
+    'ボスのSNSのアイコンが、初期設定の灰色の人のまま',
+    '組の30周年なのに、記念の品が何もない',
+    'ボスの黒歴史の動画が、今ごろ広まっている',
+    '表の稼業の花屋が、怖がられて誰も入ってこない',
+    'ボスが絵本を出したいが、絵が描けない',
+    '組のチャットで、ボスの発言にだけ誰も反応しない',
   ],
   neta: [
     '実は、ボスの娘と付き合っている',
@@ -513,12 +584,10 @@ const CARDS = {
     'ボスをほめ倒してから本題に入る',
     '最後に決めゼリフを言う',
     '通販番組風に売り込む',
-    'スポーツ実況風に話す',
     '内緒話のように、小声で話す',
     '売り込みの一部を歌う',
     '映画の最終回のように、別れを告げる',
     'ポートフォリオ提示: 画面共有で自分の作品を1つ見せる',
-    'カット編集: 途中で「カット！」と言い、直前のセリフをやり直す',
     '効果音: 自分の口で効果音をつけながら話す',
     'スロー再生: 決めの一言をスローモーションで言う',
   ],
@@ -527,7 +596,7 @@ const CARDS = {
     '敬語は禁止',
     '語尾に「ニャ」をつける',
     '自分を「吾輩」と呼ぶ',
-    'ずっと大声で話す',
+    '「むかしむかし」から話し始める',
     '20秒で終わらせる',
     '質問の形だけで話す',
     '「例えば」を3回使う',
@@ -560,16 +629,37 @@ function shuffled(n) {
 }
 // 部屋の状態。ホストの画面だけが持ち、参加者の操作もホストがここで処理する
 const MAX = 20; // 縛りカードが20枚なので、1人1枚ずつ持てる人数まで
+const REST = 10000, TALK = 60000; // 判定から次の人までと、話す時間
+const after = (step, think) => (step !== 'think' && think ? ['think', think] : ['talk', TALK]);
+// 番の中の段階。ready=ボスの開始待ち → think=考える → talk=話す。2人目からは ready の代わりに wait（10秒）
+function setStep(r, step, now) {
+  const ms = { wait: REST, think: r.think, talk: TALK }[step];
+  r.step = step; r.timer = ms ? { left: 0, end: now + ms } : { left: r.think || TALK, end: 0 };
+}
+// 時間が来た段階を次へ進める。5秒より遅れたら、遅れた分は削らない
+function advance(r, now) {
+  const e = r.timer.end;
+  if (!r.turn || !e || e > now || !['wait', 'think'].includes(r.step)) return false;
+  setStep(r, after(r.step, r.think)[0], now - e > 5000 ? now : e);
+  return true;
+}
 function fresh() {
   const deck = {};
   for (const k in CARDS) deck[k] = shuffled(CARDS[k].length);
-  return { deck, needs: [], players: [], boss: '', turn: '', last: '', mvp: '', next: 0, gone: [], timer: { left: 60000, end: 0 } };
+  return { deck, needs: [], players: [], boss: '', turn: '', last: '', mvp: '', next: 0, gone: [], think: 60000, step: 'ready', timer: { left: 60000, end: 0 } };
 }
 const clean = (v, max) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '');
-// 手元のカードを山札の一番下に戻し、上から n 枚引く
+// 上から n 枚引いてから、手元にあったカードを山札のばらばらの位置に戻す
 function swap(r, owner, kind, n) {
-  r.deck[kind].push(...owner[kind]);
-  owner[kind] = r.deck[kind].splice(0, n);
+  const deck = r.deck[kind], old = owner[kind];
+  if (deck.length < n) return; // 満員で山札が空なら、今のカードのまま
+  owner[kind] = deck.splice(0, n);
+  old.forEach((c) => deck.splice(rand(deck.length + 1), 0, c));
+}
+// 悩みを1枚だけ引き直す
+function swapNeed(r, i) {
+  const one = { needs: [r.needs[i]] };
+  swap(r, one, 'needs', 1); r.needs[i] = one.needs[0];
 }
 const timeLeft = (r, now) => (r.timer.end ? Math.max(0, r.timer.end - now) : r.timer.left);
 
@@ -581,20 +671,24 @@ function phase(r, left) {
   if (!r.boss || !speakers(r).length) return '';
   if (r.mvp) return 'done';
   if (!r.turn) return 'mvp';
-  return left > 0 ? 'talk' : 'judge';
+  return r.step === 'talk' && !left ? 'judge' : r.step;
 }
+// ボスが認めたカード。認めなかったカードは、使っていないのと同じ扱い
+const played = (p) => p.used.filter((k) => !p.no.includes(k));
 // 前のラウンドまでの点 + 今のラウンドの点（芸術点・生き残り・MVP）
-const points = (r, p) => p.score + (p.used.length === 3) + (p.verdict === 'ok') + (r.mvp === p.id);
-// カードを使えるか。idle=タイマーがまだ動いていない。ほかの人がカードを使うか話し始めていたら待つ
-const canUse = (r, p, idle) => !!r.boss && p.id !== r.boss && !p.verdict && !r.mvp && (r.turn === p.id || (idle && !r.players.find((q) => q.id === r.turn)?.used.length));
+const points = (r, p) => p.score + (played(p).length === 3) + (p.verdict === 'ok') + (r.mvp === p.id);
+// カードを使えるか。最初の人が始まる前だけは、先にカードを使った人の番になる
+const canUse = (r, p) => !!r.boss && p.id !== r.boss && !p.verdict && !r.mvp && (r.turn === p.id || (r.step === 'ready' && !r.players.find((q) => q.id === r.turn)?.used.length));
+// ネタと縛りの引き直し。1ラウンドに1回、自分が話し始めるまで
+const canRedo = (r, p) => !!r.boss && p.id !== r.boss && !p.redo && !p.verdict && !r.mvp && !p.used.length && p.neta.length > 0 && p.shibari.length > 0 && !(r.turn === p.id && r.step === 'talk');
 // ラウンドを閉じる。点をためて、使ったネタと縛りを引き直す
 function closeRound(r) {
   r.players.forEach((p) => { p.score = points(r, p); });
   r.players.forEach((p) => {
-    for (const k of ['neta', 'shibari']) if (p.used.includes(k)) swap(r, p, k, 1);
-    p.used = []; p.verdict = '';
+    for (const k of ['neta', 'shibari']) if (played(p).includes(k)) swap(r, p, k, 1);
+    p.used = []; p.no = []; p.redo = false; p.verdict = '';
   });
-  r.next = 0; r.mvp = r.last = r.turn = ''; r.timer = { left: 60000, end: 0 };
+  r.next = 0; r.mvp = r.last = r.turn = ''; setStep(r, 'ready');
 }
 
 // 1つの操作を処理する。断るときは理由の文を返す
@@ -607,8 +701,8 @@ function act(r, id, m, host, now) {
     if (r.gone.includes(id)) return 'この部屋からは退室している。もう一度「入室する」を押す。';
     if (r.players.some((q) => q.name === name)) return '同じ名前の人がいる。区別できる名前にする。';
     if (r.players.length >= MAX) return `この部屋は満員（${MAX}人）。`;
-    if (r.boss && !r.turn && !r.mvp) r.turn = id; // MVPを選ぶ前に入った人も命乞いできる
-    r.players.push({ id, name, done: false, skill: '', neta: [], shibari: [], used: [], verdict: '', score: 0, ack: 0 });
+    if (r.boss && !r.turn && !r.mvp) { r.turn = id; setStep(r, 'ready'); } // MVPを選ぶ前に入った人も命乞いできる
+    r.players.push({ id, name, done: false, skill: '', neta: [], shibari: [], used: [], no: [], redo: false, verdict: '', score: 0, ack: 0 });
     return '';
   }
   if (m.a === 'leave' || (m.a === 'kick' && host)) {
@@ -620,7 +714,7 @@ function act(r, id, m, host, now) {
     if (r.boss === out.id) r.boss = '';
     if (r.mvp === out.id) { r.mvp = ''; r.next = 0; }
     if (r.last === out.id) r.last = '';
-    if (r.turn === out.id || !r.boss) { r.turn = nextTurn(r); r.timer = { left: 60000, end: 0 }; }
+    if (r.turn === out.id || !r.boss) { r.turn = nextTurn(r); setStep(r, 'ready'); }
     return '';
   }
   if (!p && !host) return '';
@@ -631,54 +725,62 @@ function act(r, id, m, host, now) {
   const lead = !!r.boss && r.boss === id; // 悩み・タイマー・判定・MVPはボスだけ
   if (m.a === 'skill' && p && clean(m.text, 40)) p.skill = clean(m.text, 40);
   if (m.a === 'draw' && p && Array.isArray(m.kinds)) {
-    for (const k of ['neta', 'shibari']) if (m.kinds.includes(k) && !p.used.includes(k)) swap(r, p, k, 1);
+    for (const k of ['neta', 'shibari']) if (m.kinds.includes(k) && !p[k].length) swap(r, p, k, 1);
   }
-  if (m.a === 'use' && p && canUse(r, p, !r.timer.end && r.timer.left === 60000) && !p.used.includes(m.kind)
+  if (m.a === 'redo' && p && canRedo(r, p)) { p.redo = true; for (const k of ['neta', 'shibari']) swap(r, p, k, 1); }
+  if (m.a === 'use' && p && canUse(r, p) && !p.used.includes(m.kind)
     && (m.kind === 'can' ? p.skill : ['neta', 'shibari'].includes(m.kind) && p[m.kind].length)) {
     p.used.push(m.kind); r.turn = id; r.last = '';
   }
-  if (m.a === 'turn' && lead && !(r.timer.end > now) && speakers(r).some((q) => q.id === m.who && !q.verdict)) {
-    r.turn = m.who; r.last = ''; r.timer = { left: 60000, end: 0 };
+  if (m.a === 'turn' && lead && ['ready', 'wait'].includes(r.step) && speakers(r).some((q) => q.id === m.who && !q.verdict)) {
+    r.turn = m.who;
   }
-  if (m.a === 'end' && lead && r.turn) r.timer = { left: 0, end: 0 };
+  if (m.a === 'end' && lead && r.turn) { // 考える時間なら話す時間へ、話す時間なら判定へ
+    if (r.step === 'think') setStep(r, 'talk', now);
+    else if (r.step === 'talk') r.timer = { left: 0, end: 0 };
+  }
   if (m.a === 'judge' && lead && ['ok', 'sashimi'].includes(m.v)) {
     const q = speakers(r).find((s) => s.id === m.who);
     if (q && (q.verdict || r.turn === q.id)) { // 済んだ人は、判定の変更だけ
-      if (!q.verdict) { r.timer = { left: 60000, end: 0 }; r.last = q.id; }
-      q.verdict = m.v;
-      if (r.turn === q.id) r.turn = nextTurn(r);
+      const first = !q.verdict;
+      q.verdict = m.v; q.no = q.used.filter((k) => Array.isArray(m.no) && m.no.includes(k));
+      if (first) {
+        if (m.v === 'ok' && [0, 1].includes(m.need) && r.needs.length) swapNeed(r, m.need); // 解決した悩みを替える
+        r.last = q.id; r.turn = nextTurn(r); setStep(r, r.turn ? 'wait' : 'ready', now);
+      }
     }
   }
   if (m.a === 'mvp' && lead && !r.turn && speakers(r).some((q) => q.id === m.who)) { r.mvp = m.who; r.next = now + 10000; } // 結果を10秒見せてから、次のボスを決める
-  if (m.a === 'needs' && lead) swap(r, r, 'needs', 2);
-  if (m.a === 'go' && lead && r.turn && timeLeft(r, now)) {
+  if (m.a === 'needs' && lead) { if ([0, 1].includes(m.i) && r.needs.length) swapNeed(r, m.i); else swap(r, r, 'needs', 2); }
+  if (m.a === 'go' && lead && r.turn && ['ready', 'wait'].includes(r.step)) setStep(r, after(r.step, r.think)[0], now);
+  else if (m.a === 'go' && lead && r.turn && timeLeft(r, now)) {
     const left = timeLeft(r, now);
-    r.last = '';
     r.timer = r.timer.end > now ? { left, end: 0 } : { left: 0, end: now + left };
   }
-  if (m.a === 'rewind' && lead) r.timer = { left: 60000, end: 0 };
+  if (m.a === 'rewind' && lead) setStep(r, 'ready');
+  if (m.a === 'think' && host && Number.isInteger(m.ms) && m.ms >= 0 && m.ms <= 600000) { r.think = m.ms; if (r.step === 'ready') setStep(r, 'ready'); }
   if (m.a === 'pick' && host) { // まだボスをしていない人から1人
     const rest = r.players.filter((q) => !q.done);
-    if (rest.length) { closeRound(r); const q = rest[rand(rest.length)]; q.done = true; r.boss = q.id; r.turn = nextTurn(r); }
+    if (rest.length) { closeRound(r); const q = rest[rand(rest.length)]; q.done = true; r.boss = q.id; r.turn = nextTurn(r); setStep(r, 'ready'); }
   }
   if (m.a === 'again' && host) { closeRound(r); r.players.forEach((q) => { q.done = false; }); r.boss = ''; }
   if (m.a === 'reset' && host) {
     const n = fresh();
-    n.gone = r.gone;
-    n.players = r.players.map((q) => ({ ...q, done: false, skill: '', neta: [], shibari: [], used: [], verdict: '', score: 0 }));
+    n.gone = r.gone; n.think = r.think; setStep(n, 'ready');
+    n.players = r.players.map((q) => ({ ...q, done: false, skill: '', neta: [], shibari: [], used: [], no: [], redo: false, verdict: '', score: 0 }));
     Object.assign(r, n);
   }
   return '';
 }
 // 参加者に送る形。山札の順番は入れない。時計のずれを避けるため、残り時間で送る
 function view(r, now) {
-  return { players: r.players, boss: r.boss, turn: r.turn, last: r.last, mvp: r.mvp, needs: r.needs, timer: { left: timeLeft(r, now), on: r.timer.end > now } };
+  return { players: r.players, boss: r.boss, turn: r.turn, last: r.last, mvp: r.mvp, needs: r.needs, think: r.think, step: r.step, timer: { left: timeLeft(r, now), on: r.timer.end > now } };
 }
 // 保存データが壊れていないか（全カードが1枚ずつ、手札の枚数）
 function valid(r) {
   try {
-    return Array.isArray(r.gone) && [r.boss, r.turn, r.last, r.mvp].every((v) => typeof v === 'string') && typeof r.timer.left === 'number' && [0, 2].includes(r.needs.length)
-      && r.players.every((p) => typeof p.name === 'string' && typeof p.score === 'number' && typeof p.verdict === 'string' && Array.isArray(p.used) && p.neta.length < 2 && p.shibari.length < 2)
+    return Array.isArray(r.gone) && [r.boss, r.turn, r.last, r.mvp].every((v) => typeof v === 'string') && typeof r.timer.left === 'number' && Number.isInteger(r.think) && ['ready', 'wait', 'think', 'talk'].includes(r.step) && [0, 2].includes(r.needs.length)
+      && r.players.every((p) => typeof p.name === 'string' && typeof p.score === 'number' && typeof p.verdict === 'string' && Array.isArray(p.used) && Array.isArray(p.no) && p.neta.length < 2 && p.shibari.length < 2)
       && Object.keys(CARDS).every((k) => {
         const all = [...r.deck[k], ...(k === 'needs' ? r.needs : r.players.flatMap((p) => p[k]))].sort((a, b) => a - b);
         return all.length === CARDS[k].length && all.every((v, i) => v === i);
@@ -768,6 +870,7 @@ function share(extra = {}) {
   send('down', { v: V, n: seq, h: HOST_ID, s: view(room, Date.now()), ...extra });
 }
 function hostDo(m) {
+  advance(room, Date.now());
   act(room, me.id, m, true, Date.now());
   settle();
 }
@@ -852,6 +955,7 @@ function guestDo(m) {
 const beat = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 2000)'], { type: 'text/javascript' })));
 beat.onmessage = () => {
   if (!me) return;
+  if (room && advance(room, Date.now())) settle();
   if (room?.next && Date.now() >= room.next && room.players.some((p) => !p.done)) hostDo({ a: 'pick' });
   if (link.es.readyState === 2) link.listen(); // 自動でつなぎ直さない切れ方をしたとき
   const cut = link.es.readyState !== 1;
@@ -978,14 +1082,15 @@ function renderHand() {
 }
 const missing = (p) => [!p.skill || editing, !p.neta.length, !p.shibari.length].filter(Boolean).length;
 function renderUse() {
-  const p = self(), n = p.used.length, miss = missing(p), turn = nameOf(S.turn), free = canUse(S, p, !S.timer.on && S.timer.left === 60000);
+  const p = self(), n = p.used.length, miss = missing(p), turn = nameOf(S.turn), free = canUse(S, p);
   document.querySelectorAll('[data-use]').forEach((b) => {
     const done = p.used.includes(b.dataset.use);
     b.disabled = done || !free;
-    b.textContent = done ? '使った' : '使う';
+    b.textContent = p.no.includes(b.dataset.use) ? '認められず、手札に残る' : done ? '使った' : '使う';
     b.closest('.card').classList.toggle('used', done);
   });
   $('rewrite').hidden = p.used.includes('can');
+  $('redoBtn').hidden = !canRedo(S, p);
   $('handNote').textContent =
     miss ? `あと${miss}枚で手札がそろう。`
     : !S.boss ? '先にボスを決める。決まると、カードを使える。'
@@ -1006,6 +1111,7 @@ $('skillForm').addEventListener('submit', (e) => {
   if (!v) { $('skill').value = ''; $('skill').reportValidity(); return; } // 空白だけの入力
   editing = false; doIt({ a: 'skill', text: v });
 });
+$('redoBtn').addEventListener('click', () => doIt({ a: 'redo' }));
 $('rewrite').addEventListener('click', () => {
   editing = true; $('skill').value = self().skill; renderHand(); $('skill').focus();
 });
@@ -1025,10 +1131,12 @@ function renderStage() {
     opened = ''; $('turn').hidden = true; $('played').replaceChildren(); delete shown.played;
     const text = S.boss ? '参加者を待っている。' : isHost() ? '先にボスを決める。' : '先にボスを決める。くじはホストが引く。';
     if ($('now').textContent !== text) $('now').textContent = text;
+    $('fixBtn').hidden = true; if ($('call').open) $('call').close();
     $('decideBtn').hidden = !!S.boss || !isHost(); $('decideBtn').textContent = 'くじへ進む';
     return;
   }
-  const pickTurn = lead && at === 'talk' && !S.timer.on;
+  const idle = at === 'ready' || at === 'wait', pickTurn = lead && idle;
+  $('fixBtn').hidden = !lead || !speakers(S).some((p) => p.verdict);
   $('turn').hidden = !pickTurn;
   const waiters = speakers(S).filter((p) => !p.verdict);
   if (pickTurn && changed('turn', [S.turn, waiters.map((p) => [p.id, withPoints(p.id)])])) {
@@ -1036,58 +1144,113 @@ function renderStage() {
     $('turn').value = S.turn;
   }
   const boss = S.boss === me.id ? 'あなたがボス。' : `ボスは${bossName()}。`;
-  const said = !last && at === 'talk' && !S.timer.on ? boss : last ? `${last.name}は${last.verdict === 'ok' ? '許された' : '刺身になった'}。` : '';
+  const said = last ? `${last.name}は${last.verdict === 'ok' ? '許された' : '刺身になった'}。` : boss, mineTurn = S.turn === me.id;
   const text =
-    at === 'talk' ? said + (pickTurn ? (last ? '次はこの人の番。' : '最初はこの人の番。') : S.turn === me.id ? `${last ? '次は' : ''}あなたの番。` : `${last ? '次は' : ''}${withPoints(S.turn)}の番。`)
+    idle ? said + (pickTurn ? (last ? '次はこの人の番。' : '最初はこの人の番。') : `${last ? '次は' : '最初は'}${mineTurn ? 'あなた' : withPoints(S.turn)}の番。`)
+    : at === 'think' ? `${mineTurn ? 'あなた' : withPoints(S.turn)}のシンキングタイム。`
+    : at === 'talk' ? `${mineTurn ? 'あなた' : withPoints(S.turn)}の番。`
     : at === 'judge' ? `${withPoints(S.turn)}の命乞いが終わった。${S.boss === me.id ? '' : 'ボスが決めている…'}`
     : at === 'mvp' ? `${said}全員の命乞いが終わった。${S.boss === me.id ? '' : 'ボスがMVPを選んでいる…'}`
     : `MVPは${withPoints(S.mvp)}。${S.players.every((p) => p.done) ? winners() : 'まもなく、次のボスが自動で決まる。'}`;
   if ($('now').textContent !== text) $('now').textContent = text;
   const mine = S.boss === me.id;
-  $('decideBtn').hidden = !lead || (at === 'talk' && !last);
-  $('decideBtn').textContent = at === 'talk' ? '判定を変える' : at === 'done' ? 'MVPを選び直す' : at === 'judge' ? '許すか刺身か決める' : 'MVPを選ぶ';
+  $('decideBtn').hidden = !lead || !['judge', 'mvp', 'done'].includes(at);
+  $('decideBtn').textContent = at === 'done' ? 'MVPを選び直す' : at === 'judge' ? '許すか刺身か決める' : 'MVPを選ぶ';
   // 使ったカードは、名前と種類と中身を出す。次の人が使うまでは、判定が終わった人のカードを残す
-  const who = S.players.find((p) => p.id === (at === 'done' ? S.mvp : S.last || S.turn)), cards = who ? who.used.map((k) => [k, cardText(who, k)]) : [];
+  const who = S.players.find((p) => p.id === (at === 'done' ? S.mvp : idle || at === 'mvp' ? S.last || S.turn : S.turn)), cards = who ? who.used.map((k) => [k, cardText(who, k), who.no.includes(k)]) : [];
   const how = changed('played', [who?.id, cards]);
   if (how) {
     const same = $('played').dataset.who === who?.id, before = same ? $('played').children.length : 0;
     $('played').dataset.who = who?.id || '';
-    $('played').replaceChildren(...cards.map(([k, t]) => {
+    $('played').replaceChildren(...cards.map(([k, t, no]) => {
       const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span');
-      li.className = k; b.textContent = `${who.name}の${NAMES[k]}`; s.textContent = t; li.append(b, s); return li;
+      li.className = k + (no ? ' no' : ''); b.textContent = `${who.name}の${NAMES[k]}${no ? '（認められず）' : ''}`; s.textContent = t; li.append(b, s); return li;
     }));
-    if (how === 'diff' && at === 'talk') [...$('played').children].slice(before).forEach(deal);
+    if (how === 'diff' && ['ready', 'think', 'talk'].includes(at)) [...$('played').children].slice(before).forEach(deal);
   }
   // ボスには、0秒になったときと全員終わったときに、選ぶ画面を自動で出す
-  const key = at === 'judge' ? 'judge' + S.turn : at === 'talk' ? '' : at;
+  const key = at === 'judge' ? 'judge' + S.turn : ['mvp', 'done'].includes(at) ? at : '';
   if (key !== opened) {
     opened = key;
     if ($('decide').open) $('decide').close();
     if (key && at !== 'done' && mine) openDecide();
   }
+  renderCall(at);
 }
+// 次の人を画面いっぱいに出す。4秒で自動で閉じる。ほかの確認を開いている人には出さない
+let called = '', callOff = 0;
+function renderCall(at) {
+  const on = at === 'think' || (at === 'talk' && !S.think), key = on ? S.boss + S.turn : idleKey(at);
+  if (key === called) return;
+  called = key; clearTimeout(callOff);
+  if ($('call').open) $('call').close();
+  if (!on || document.querySelector('dialog[open]')) return;
+  const mine = S.turn === me.id;
+  $('callLead').textContent = speakers(S).some((p) => p.verdict) ? '次は' : '最初は';
+  $('callName').textContent = mine ? 'あなたの番' : nameOf(S.turn);
+  $('callLabel').textContent = at === 'think' ? 'シンキングタイム' : '話す時間';
+  $('callNeeds').replaceChildren(...S.needs.map((i) => { const li = document.createElement('li'); put(li, CARDS.needs[i]); return li; }));
+  $('callBtn').textContent = mine ? '手札を見る' : '閉じる';
+  $('call').showModal(); callOff = setTimeout(() => $('call').close(), 4000);
+}
+const idleKey = (at) => (at === 'talk' ? called : ''); // 考える時間から話す時間に移っても、もう一度は出さない
+$('callBtn').addEventListener('click', () => { $('call').close(); if (S?.turn === me?.id) { location.hash = '#hand'; route(); scrollTo(0, 0); } });
+const CARP = '<svg viewBox="-134 -90 262 142" aria-hidden="true"><use href="#carp"/></svg>';
+const CUT = '<svg viewBox="-134 -90 262 142" aria-hidden="true"><use href="#carp"/><path class="slices" d="M-62-90-78 60M-22-90-38 60M18-90 2 60M58-90 42 60"/></svg>';
+function choice(label, note, svg, cls, fn) {
+  const b = document.createElement('button'), l = document.createElement('b'), s = document.createElement('span');
+  b.type = 'button'; b.className = 'choice ' + cls; b.innerHTML = svg; l.textContent = label; s.textContent = note;
+  b.append(l, s); b.addEventListener('click', fn); return b;
+}
+const decided = (m) => { $('decide').close(); doIt(m); };
+// 許すか刺身か。初めての判定で許したら、続けて解決した悩みを選ぶ
+function askVerdict(id) {
+  const p = S.players.find((q) => q.id === id), box = $('choices');
+  if (!p) return;
+  $('t-decide').textContent = `${p.name}を許すか、刺身にするか`;
+  $('cardCheck').hidden = !p.used.length;
+  $('cardList').replaceChildren(...p.used.map((k) => {
+    const l = document.createElement('label'), c = document.createElement('input'), t = document.createElement('span');
+    c.type = 'checkbox'; c.value = k; c.checked = !p.no.includes(k); t.textContent = `${NAMES[k]}: ${cardText(p, k)}`;
+    l.append(c, t); return l;
+  }));
+  const no = () => [...$('cardList').querySelectorAll('input:not(:checked)')].map((c) => c.value);
+  const count = () => { const n = p.used.length - no().length; $('decideText').textContent = `使ったカードは${n}枚。${n < 2 ? '2枚に足りない。' : n === 3 ? '3枚全部で芸術点+1。' : ''}`; };
+  $('cardList').onchange = count; count();
+  const first = !p.verdict, send = (v, need) => decided({ a: 'judge', who: id, v, no: no(), need });
+  box.className = 'choices two';
+  box.replaceChildren(
+    choice('許す', '生き残りで+1', CARP, 'ok', () => (first && S.needs.length ? askNeed((i) => send('ok', i)) : send('ok'))),
+    choice('刺身にする', '次のラウンドで復活', CUT, 'sashimi', () => send('sashimi')));
+}
+function askNeed(fn) {
+  $('t-decide').textContent = '解決した悩みはどちらか';
+  $('decideText').textContent = '選んだ1枚を引き直す。もう1枚は次の人にも残る。';
+  $('cardCheck').hidden = true;
+  const keep = document.createElement('button');
+  keep.type = 'button'; keep.className = 'text-btn keep'; keep.textContent = 'どちらも残す'; keep.addEventListener('click', () => fn());
+  $('choices').className = 'choices needpick';
+  $('choices').replaceChildren(...S.needs.map((c, i) => choice(CARDS.needs[c], '', '', '', () => fn(i))), keep);
+  $('choices').querySelector('button').focus();
+}
+// 判定が済んだ人を選んで、判定を変える（たらい回しなど）
+$('fixBtn').addEventListener('click', () => {
+  $('t-decide').textContent = '誰の判定を変えるか';
+  $('decideText').textContent = '許すか刺身か、使ったカードの判定を変えられる。';
+  $('cardCheck').hidden = true;
+  $('choices').className = 'choices';
+  $('choices').replaceChildren(...speakers(S).filter((p) => p.verdict).map((p) => choice(p.name, p.verdict === 'ok' ? '許された' : '刺身', '', p.verdict, () => askVerdict(p.id))));
+  $('decide').showModal();
+});
 function openDecide() {
-  const at = phase(S, left), id = at === 'judge' ? S.turn : S.last, box = $('choices');
-  const choice = (label, note, svg, cls, m) => {
-    const b = document.createElement('button'), l = document.createElement('b'), s = document.createElement('span');
-    b.type = 'button'; b.className = 'choice ' + cls; b.innerHTML = svg; l.textContent = label; s.textContent = note;
-    b.append(l, s); b.addEventListener('click', () => { $('decide').close(); doIt(m); }); return b;
-  };
-  if (at === 'judge' || at === 'talk') {
-    const p = S.players.find((q) => q.id === id);
-    if (!p) return;
-    $('t-decide').textContent = `${p.name}を許すか、刺身にするか`;
-    $('decideText').textContent = `使ったカードは${p.used.length}枚。${p.used.length < 2 ? '2枚に足りない。' : p.used.length === 3 ? '3枚全部で芸術点+1。' : ''}`;
-    const carp = '<svg viewBox="-134 -90 262 142" aria-hidden="true"><use href="#carp"/></svg>';
-    box.className = 'choices two';
-    box.replaceChildren(
-      choice('許す', '生き残りで+1', carp, 'ok', { a: 'judge', who: id, v: 'ok' }),
-      choice('刺身にする', '次のラウンドで復活', '<svg viewBox="-134 -90 262 142" aria-hidden="true"><use href="#carp"/><path class="slices" d="M-62-90-78 60M-22-90-38 60M18-90 2 60M58-90 42 60"/></svg>', 'sashimi', { a: 'judge', who: id, v: 'sashimi' }));
-  } else {
+  const at = phase(S, left), box = $('choices');
+  if (at === 'judge') askVerdict(S.turn);
+  else {
+    $('cardCheck').hidden = true;
     $('t-decide').textContent = '一番よかった命乞いは誰か';
     $('decideText').textContent = 'MVPを1人選び、理由を言う。MVPは+1。';
     box.className = 'choices';
-    box.replaceChildren(...speakers(S).map((p) => choice(withPoints(p.id), p.verdict === 'ok' ? '許された' : '刺身', '', p.verdict, { a: 'mvp', who: p.id })));
+    box.replaceChildren(...speakers(S).map((p) => choice(withPoints(p.id), p.verdict === 'ok' ? '許された' : '刺身', '', p.verdict, () => decided({ a: 'mvp', who: p.id }))));
   }
   $('decide').showModal();
 }
@@ -1100,12 +1263,18 @@ $('turn').addEventListener('change', () => doIt({ a: 'turn', who: $('turn').valu
 /* ボス */
 const bossName = () => nameOf(S.boss);
 function renderNeeds() {
-  const hand = S.needs, lead = leads(), how = changed('needs', hand);
+  const hand = S.needs, lead = leads(), how = changed('needs', [hand, lead]);
   if (how) {
     $('needs').replaceChildren(...[0, 1].map((i) => {
       const li = document.createElement('li');
-      if (hand.length) put(li, CARDS.needs[hand[i]]);
-      else {
+      if (hand.length) {
+        const t = document.createElement('p'); put(t, CARDS.needs[hand[i]]); li.append(t);
+        if (lead) {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'text-btn'; b.dataset.once = ''; b.textContent = 'この1枚を引き直す';
+          b.addEventListener('click', () => doIt({ a: 'needs', i })); li.append(b);
+        }
+      } else {
         li.className = 'empty';
         li.innerHTML = '<svg viewBox="-134 -90 262 142" role="img" aria-label="まだ引いていないカード"><use href="#carp"/></svg>';
       }
@@ -1114,15 +1283,15 @@ function renderNeeds() {
     if (how === 'diff' && hand.length) [...$('needs').children].forEach(deal);
   }
   $('needBtn').hidden = !lead;
-  $('needBtn').textContent = hand.length ? '次の2枚を引く' : '悩みを2枚引く';
+  $('needBtn').textContent = hand.length ? '2枚とも引き直す' : '悩みを2枚引く';
   $('needNote').textContent = !lead ? (S.boss ? `今のボスは${bossName()}。カードはボスが引く。` : '先にボスを決める。くじはホストが「部屋」の画面で引く。')
-    : hand.length ? '今の2枚は山札の一番下に戻る。' : '引いたカードは、部屋の全員の画面に出る。';
+    : hand.length ? '前のカードは、山札のどこかに戻る。' : '引いたカードは、部屋の全員の画面に出る。';
 }
 $('needBtn').addEventListener('click', () => doIt({ a: 'needs' }));
 
 /* 部屋とボス決め */
 function renderPick() {
-  const how = changed('pick', [S.boss, S.mvp, S.players.map((p) => [p.id, p.name, p.done, p.verdict, points(S, p), p.used.map((k) => cardText(p, k))])]);
+  const how = changed('pick', [S.boss, S.mvp, S.players.map((p) => [p.id, p.name, p.done, p.verdict, points(S, p), p.used.map((k) => cardText(p, k)), p.no]), S.think]);
   if (!how) return;
   $('names').replaceChildren(...S.players.map((p) => {
     const li = document.createElement('li'), name = document.createElement('span'), mark = document.createElement('span');
@@ -1140,11 +1309,14 @@ function renderPick() {
     }
     if (p.used.length) { // このラウンドで使ったカードは、部屋の画面で全員分を見返せる
       const used = document.createElement('p'); used.className = 'usedlist';
-      used.append(...p.used.map((k) => { const s = document.createElement('span'); s.textContent = `${NAMES[k]}: ${cardText(p, k)}`; return s; }));
+      used.append(...p.used.map((k) => { const s = document.createElement('span'); s.textContent = `${NAMES[k]}: ${cardText(p, k)}`; if (p.no.includes(k)) s.className = 'no'; return s; }));
       li.append(used);
     }
     return li;
   }));
+  const min = Math.floor(S.think / 60000), sec = S.think % 60000 / 1000;
+  $('thinkSet').hidden = !isHost(); $('thinkMin').value = min; $('thinkSec').value = sec;
+  $('thinkNote').textContent = (S.think ? `話す前に${min ? min + '分' : ''}${sec ? sec + '秒' : ''}考えられる。` : 'なし。すぐに話し始める。') + (isHost() ? '次のシンキングタイムから変わる。' : '長さはホストが決める。');
   const total = S.players.length, rest = S.players.filter((p) => !p.done).length, finished = total > 0 && !rest;
   $('count').textContent = `部屋にいる人（${total}人）`;
   $('pickLead').textContent = isHost() ? '参加者がそろったら、最初のボスをくじで決める。次からは自動で決まる。' : '最初のくじはホストが引く。次からは自動で決まる。';
@@ -1160,6 +1332,9 @@ function renderPick() {
   $('againBtn').hidden = !isHost() || !finished;
   if (how === 'diff' && S.boss && changed('boss', S.boss)) deal($('who'));
 }
+$('thinkMin').append(...Array.from({ length: 10 }, (_, i) => new Option(i, i)));
+$('thinkSec').append(...[0, 10, 20, 30, 40, 50].map((i) => new Option(i, i)));
+for (const id of ['thinkMin', 'thinkSec']) $(id).addEventListener('change', () => hostDo({ a: 'think', ms: ($('thinkMin').value * 60 + +$('thinkSec').value) * 1000 }));
 // ラウンドの途中で次へ進むときだけ確かめる
 const nextRound = (fn) => (S.boss && !S.mvp && S.players.some((p) => p.used.length || p.verdict)
   ? confirmDo('MVPを選ばずに次へ進みますか？', 'このラウンドは、ここまでの点数だけが入ります。', '次へ進む', fn) : fn());
@@ -1174,15 +1349,31 @@ document.addEventListener('click', (e) => {
 /* タイマー。ボスだけが動かし、全員に同じ残り時間を出す */
 let left = 60000, end = 0, ticking = 0;
 function paintTimer() {
-  const s = Math.ceil(left / 1000), over = s === 0;
-  $('clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  $('swim').style.transform = `translateX(${(1 - s / 60) * 100}%)`;
+  const s = Math.ceil(left / 1000), step = S.step, over = step === 'talk' && s === 0, full = { wait: REST, talk: TALK }[step] || S.think || TALK;
+  const clock = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  $('clock').textContent = $('callClock').textContent = clock;
+  $('t-timer').textContent = step === 'wait' ? '次の人まで' : step === 'talk' || !S.think ? '話す時間' : 'シンキングタイム';
+  $('swim').style.transform = `translateX(${(1 - left / full) * 100}%)`;
   $('timer').classList.toggle('over', over);
+  $('timer').classList.toggle('pause', step === 'wait' || (step === 'think' && S.think > 0));
   $('timer').classList.toggle('running', !!ticking);
-  $('startBtn').disabled = $('endBtn').disabled = over || !S?.turn;
-  $('startBtn').textContent = ticking ? '止める' : '開始';
+  $('startBtn').disabled = over || !S.turn;
+  $('endBtn').hidden = !['think', 'talk'].includes(step); $('endBtn').disabled = over || !S.turn;
+  $('rewindBtn').hidden = step === 'ready';
+  $('startBtn').textContent = step === 'ready' ? '開始' : step === 'wait' ? 'すぐ始める' : ticking ? '止める' : '再開';
+  $('endBtn').textContent = step === 'think' ? '話す' : '終わり';
+  $('rewindBtn').textContent = step === 'wait' ? '待つ' : '戻す';
 }
-function tick() { left = Math.max(0, end - Date.now()); if (!left) { clearInterval(ticking); ticking = 0; S.timer = { left: 0, on: false }; renderStage(); } paintTimer(); }
+// 参加者の画面も、ホストの知らせを待たずに次の段階へ進む。ずれは次の知らせで直る
+function tick() {
+  left = Math.max(0, end - Date.now());
+  if (!left) {
+    if (isHost()) { if (advance(room, Date.now())) { settle(); return; } }
+    else if (S.turn && ['wait', 'think'].includes(S.step)) { const [step, ms] = after(S.step, S.think); S.step = step; S.timer = { left: ms, on: true }; render(); return; }
+    clearInterval(ticking); ticking = 0; S.timer = { left: 0, on: false }; renderStage(); renderHand();
+  }
+  paintTimer();
+}
 function syncTimer() {
   $('timerBtns').hidden = !leads();
   clearInterval(ticking); ticking = 0;
@@ -1216,6 +1407,7 @@ const views = ['rule', 'pick', 'hand', 'boss'];
 let at = 'rule';
 function route() {
   if (!S) return;
+  if (at === 'rule' && !['', '#rule'].includes(location.hash)) document.querySelector('.film video').pause(); // 別のタブへ移ったら止める
   const h = location.hash.slice(1);
   if (views.includes(h)) at = h;
   if (at === 'hand' && !self()) at = 'pick';

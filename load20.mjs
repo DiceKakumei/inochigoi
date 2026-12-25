@@ -17,15 +17,21 @@ try {
   for (const k of ['neta', 'shibari']) { const c = await everyone((p) => p.locator(`.${k} .say`).textContent()); assert.equal(new Set(c).size, 20); } ok(`20人が同時に引いて、カードが1枚もかぶらない: ${((Date.now() - s) / 1000).toFixed(1)}秒`);
   await h.click('#decideBtn'); await h.click('#pickBtn'); await everyone((p) => p.locator('#now', { hasText: /ボスは|あなたがボス/ }).waitFor(T));
   const who = await h.locator('#who').innerText(), bi = who === 'ホスト' ? 0 : +who.replace('参加', ''), boss = all[bi], talk = all.filter((p) => p !== boss); ok('くじの結果が全員に出る: ' + who); await h.click('a[href="#hand"]');
-  let cost = 0;
-  for (const [i, p] of talk.entries()) {
-    const said = await p.locator('.neta .say').textContent(), name = all.indexOf(p) ? '参加' + all.indexOf(p) : 'ホスト';
-    await p.locator('.neta [data-use]:enabled').waitFor(T); cost += await timed('使う', () => p.click('.neta [data-use]'), (q) => q.locator('#played .neta', { hasText: said }).waitFor(T));
+  await boss.click('a[href="#boss"]'); await boss.click('#needBtn'); await everyone((p) => p.locator('#needs p').first().waitFor({ state: 'attached', timeout: 30000 }));
+  await h.click('a[href="#pick"]'); await h.selectOption('#thinkMin', '0'); await h.selectOption('#thinkSec', '0'); await h.click('a[href="#hand"]');
+  let cost = 0, sync = 0; const shut = async (p) => { if (await p.locator('#call[open]').count()) await p.click('#callBtn', { timeout: 1500 }).catch(() => {}); };
+  for (let i = 0; i < N; i++) {
+    const name = (await boss.locator('#turn option:checked').textContent()).replace(/（.*/, ''), p = name === 'ホスト' ? h : all[+name.replace('参加', '')], said = await p.locator('.neta .say').textContent();
+    if (i === 1) { const t = Date.now(); await everyone((q) => q.locator('#call[open]').waitFor(T)); ok(`判定のあと、次の人が全員に自動で出る: ${((Date.now() - t) / 1000).toFixed(1)}秒`); }
+    else { await boss.click('#startBtn'); await everyone((q) => q.locator('#call[open]').waitFor(T)); }
+    const c = (await everyone((q) => q.locator('#clock').textContent())).map((t) => { const [m, x] = t.split(':'); return m * 60 + +x; }); sync = Math.max(sync, Math.max(...c) - Math.min(...c));
+    await Promise.all([shut(p), shut(boss)]);
+    cost += await timed('使う', () => p.click('.neta [data-use]'), (q) => q.locator('#played .neta', { hasText: said }).waitFor(T));
     await p.click('.shibari [data-use]'); await everyone((q) => q.locator('#played .shibari').waitFor(T));
-    if (i === 0) { await boss.click('#startBtn'); await boss.waitForTimeout(3000); const c = await everyone((q) => q.locator('#clock').innerText()); const v = c.map((t) => +t.split(':')[1]); assert.ok(Math.max(...v) - Math.min(...v) <= 2, c.join()); ok('タイマーのずれ: 最大' + (Math.max(...v) - Math.min(...v)) + '秒'); }
-    await boss.locator('#endBtn:enabled').click(); await boss.locator(`#decide[open] .${i % 3 ? 'ok' : 'sashimi'}`).click();
+    await boss.locator('#endBtn:enabled').click(); await boss.locator(`#decide[open] .${i % 3 ? 'ok' : 'sashimi'}`).click(); if (i % 3) await boss.locator('#decide[open] .needpick .choice').first().click();
     await everyone((q) => q.locator('#now', { hasText: name + 'は' }).waitFor(T));
   }
+  assert.ok(sync <= 2, 'ずれ' + sync); ok('タイマーのずれ: 最大' + sync + '秒');
   ok(`19人が順にカードを使い、全員の画面に毎回出る。平均${(cost / N / 1000).toFixed(2)}秒、最大${(Math.max(...ms) / 1000).toFixed(2)}秒`);
   await boss.locator('#decide[open] .choice').nth(1).click(); await everyone((p) => p.locator('#now', { hasText: 'MVPは' }).waitFor(T)); ok('MVPが全員に出る');
   await everyone((p) => p.locator('#now', { hasText: /ボスは|あなたがボス/ }).waitFor(T)); const pts = await everyone((p) => p.locator('#names').textContent()); assert.equal(new Set(pts.map((t) => t.replace('（自分）', '').replaceAll('外す', ''))).size, 1); ok('次のボスが自動で決まり、全員の点数表が同じ');
