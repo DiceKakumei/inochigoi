@@ -14,7 +14,7 @@ try {
   await everyone((p) => p.click('a[href="#pick"]')); await everyone((p) => p.locator('#count', { hasText: '20人' }).waitFor(T)); ok('20人全員の画面に20人と出る');
   const x = await page(); await x.fill('#joinCode', code); await x.fill('#joinName', '21人目'); await x.click('#joinForm .go'); await x.locator('#joinErr', { hasText: '満員' }).waitFor(T); await x.close(); ok('21人目は満員で断る');
   s = Date.now(); await everyone(async (p) => { await p.click('a[href="#hand"]'); await p.fill('#skill', '特技'); await p.click('#skillForm .go'); await p.click('.neta .back'); await p.click('.shibari .back'); await p.locator('.shibari .face').waitFor(T); }); 
-  for (const k of ['neta', 'shibari']) { const c = await everyone((p) => p.locator(`.${k} .say`).textContent()); assert.equal(new Set(c).size, 20); } ok(`20人が同時に引いて、カードが1枚もかぶらない: ${((Date.now() - s) / 1000).toFixed(1)}秒`);
+  for (const k of ['neta', 'shibari']) { const c = await everyone((p) => p.locator(`.${k} .say`).textContent()); assert.equal(new Set(c).size, k === 'neta' ? 20 : 18); } ok(`20人が同時に引いて、かぶるのは縛りの2枚だけ: ${((Date.now() - s) / 1000).toFixed(1)}秒`);
   await h.click('#decideBtn'); await h.click('#pickBtn'); await everyone((p) => p.locator('#now', { hasText: /ボスは|あなたがボス/ }).waitFor(T));
   const who = await h.locator('#who').innerText(), bi = who === 'ホスト' ? 0 : +who.replace('参加', ''), boss = all[bi], talk = all.filter((p) => p !== boss); ok('くじの結果が全員に出る: ' + who); await h.click('a[href="#hand"]');
   await boss.click('a[href="#boss"]'); await boss.click('#needBtn'); await everyone((p) => p.locator('#needs p').first().waitFor({ state: 'attached', timeout: 30000 }));
@@ -28,7 +28,7 @@ try {
     await Promise.all([shut(p), shut(boss)]);
     cost += await timed('使う', () => p.click('.neta [data-use]'), (q) => q.locator('#played .neta', { hasText: said }).waitFor(T));
     await p.click('.shibari [data-use]'); await everyone((q) => q.locator('#played .shibari').waitFor(T));
-    await boss.locator('#endBtn:enabled').click(); await boss.locator(`#decide[open] .${i % 3 ? 'ok' : 'sashimi'}`).click(); if (i % 3) await boss.locator('#decide[open] .needpick .choice').first().click();
+    await boss.locator('#endBtn:enabled').click(); await boss.locator(`#decide[open] .${i % 3 ? 'ok' : 'sashimi'}`).click(); if (i % 3) await boss.locator('#decide[open] .needpick .choice').nth(i % 3).click();
     await everyone((q) => q.locator('#now', { hasText: name + 'は' }).waitFor(T));
   }
   assert.ok(sync <= 2, 'ずれ' + sync); ok('タイマーのずれ: 最大' + sync + '秒');
