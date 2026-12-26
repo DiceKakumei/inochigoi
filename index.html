@@ -328,6 +328,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
   .played span{flex:1 1 9em}
   .two .choice{font-size:21px}
   .timer .go{min-width:98px;min-height:48px;padding-inline:12px}
+  #readyBtn{font-size:16px;line-height:1.3;word-break:keep-all}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -480,14 +481,14 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
   <p class="lead">あなたはマフィアの下っ端。ヘマをして、ボスに処刑されそうになっている。</p>
   <figure class="film">
     <video controls playsinline preload="none" width="1280" height="720" poster="poster.jpg" src="setsumei.mp4" aria-label="命鯉ゲームの説明動画（字幕つき）"></video>
-    <figcaption>説明動画（2分26秒、字幕つき）。声はVOICEVOX:青山龍星、VOICEVOX:白上虎太郎。</figcaption>
+    <figcaption>説明動画（3分16秒、字幕つき）。声はVOICEVOX:青山龍星、VOICEVOX:白上虎太郎。</figcaption>
   </figure>
   <div class="rules">
     <div><h3>流れ</h3>
     <ol>
       <li>くじで1人をボスに決める。</li>
       <li>ボスは悩みのカードを2枚引いて読み上げる。</li>
-      <li>番が来たら、まずシンキングタイム。長さはホストが「部屋」の画面で決める。</li>
+      <li>番が来たら、まずシンキングタイム。長さはホストが「部屋」の画面で決める。考えがまとまったら、番の人が「シンキング終了」を押して、すぐ話し始めてもいい。</li>
       <li>続けて1分で命乞いをする。3枚のうち2枚以上を使う。組み合わせは自由。ネタと縛りは、話し始めるまでに1ラウンド1回だけ引き直せる。</li>
       <li>1人終わるごとに、ボスは本当に使えたカードを確かめ、許すか刺身（処刑）にするかを選ぶ。何人刺身にしてもよい。許したら、解決した悩みを引き直す。両方でもよい。</li>
       <li>判定の10秒後に、次の人の番が自動で始まる。たらい回しなどで気が変わったら、ボスは済んだ人の判定も変えられる。</li>
@@ -500,7 +501,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
       <table><tbody>
         <tr><th scope="row">生き残り</th><td>+1</td></tr>
         <tr><th scope="row">MVP</th><td>+1</td></tr>
-        <tr><th scope="row">芸術点<br>3枚全部使った</th><td>+1</td></tr>
+        <tr><th scope="row">芸術点<br>ボスが3枚とも認めた</th><td>+1</td></tr>
       </tbody></table>
       <p>1ラウンド最高3点。点数は自動で数える。</p></div>
   </div>
@@ -517,6 +518,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
   <div class="clock"><h2 id="t-timer"></h2><output id="clock" aria-live="off">1:00</output></div>
   <div class="track" aria-hidden="true"><div class="swim" id="swim"><svg viewBox="-134 -90 262 142"><use href="#carp"/></svg></div><svg class="knife" viewBox="0 0 150 60"><use href="#knife"/></svg></div>
   <div class="btns" id="timerBtns"><button type="button" class="go" id="startBtn">開始</button><button type="button" class="text-btn" id="endBtn">終わり</button><button type="button" class="text-btn" id="rewindBtn">戻す</button></div>
+  <div class="btns" id="readyBox"><button type="button" class="go" id="readyBtn" data-once>シンキング<wbr>終了</button></div>
 </section>
 
 <dialog id="decide" aria-labelledby="t-decide">
@@ -700,8 +702,10 @@ function phase(r, left) {
 }
 // ボスが認めたカード。認めなかったカードは、使っていないのと同じ扱い
 const played = (p) => p.used.filter((k) => !p.no.includes(k));
+// 芸術点は、判定でボスが3枚とも認めたときだけ
+const art = (p) => !!p.verdict && played(p).length === 3;
 // 前のラウンドまでの点 + 今のラウンドの点（芸術点・生き残り・MVP）
-const points = (r, p) => p.score + (played(p).length === 3) + (p.verdict === 'ok') + (r.mvp === p.id);
+const points = (r, p) => p.score + art(p) + (p.verdict === 'ok') + (r.mvp === p.id);
 // カードを使えるか。最初の人が始まる前だけは、先にカードを使った人の番になる
 const canUse = (r, p) => !!r.boss && p.id !== r.boss && !p.verdict && !r.mvp && (r.turn === p.id || (r.step === 'ready' && !r.players.find((q) => q.id === r.turn)?.used.length));
 // ネタと縛りの引き直し。1ラウンドに1回、自分が話し始めるまで
@@ -760,10 +764,8 @@ function act(r, id, m, host, now) {
   if (m.a === 'turn' && lead && ['ready', 'wait'].includes(r.step) && speakers(r).some((q) => q.id === m.who && !q.verdict)) {
     r.turn = m.who;
   }
-  if (m.a === 'end' && lead && r.turn) { // 考える時間なら話す時間へ、話す時間なら判定へ
-    if (r.step === 'think') setStep(r, 'talk', now);
-    else if (r.step === 'talk') r.timer = { left: 0, end: 0 };
-  }
+  if (m.a === 'ready' && r.turn === id && r.step === 'think') setStep(r, 'talk', now); // 考える時間を終えるのは、番の下っ端だけ
+  if (m.a === 'end' && lead && r.turn && r.step === 'talk') r.timer = { left: 0, end: 0 };
   if (m.a === 'judge' && lead && ['ok', 'sashimi'].includes(m.v)) {
     const q = speakers(r).find((s) => s.id === m.who);
     if (q && (q.verdict || r.turn === q.id)) { // 済んだ人は、判定の変更だけ
@@ -1121,11 +1123,11 @@ function renderUse() {
     miss ? `あと${miss}枚で手札がそろう。`
     : !S.boss ? '先にボスを決める。決まると、カードを使える。'
     : S.boss === p.id ? '今はあなたがボス。手札は次のラウンドから使う。'
-    : p.verdict === 'ok' ? '許された。生き残りで+1。'
-    : p.verdict ? '刺身になった。次のラウンドで復活する。'
+    : p.verdict === 'ok' ? `許された。生き残りで+1${art(p) ? '、芸術点で+1' : ''}。`
+    : p.verdict ? `刺身になった。${art(p) ? '芸術点で+1。' : ''}次のラウンドで復活する。`
     : !free ? `今は${turn}の番。`
-    : n === 3 ? '3枚全部使った。芸術点+1。'
-    : n === 2 ? '2枚使った。もう1枚使うと芸術点+1。'
+    : n === 3 ? '3枚全部使った。ボスが3枚とも認めたら、芸術点+1。'
+    : n === 2 ? '2枚使った。3枚使い、ボスが全部認めたら、芸術点+1。'
     : n === 1 ? '1枚使った。あと1枚は使う。'
     : '自分の番に、使うカードの「使う」を押す。';
 }
@@ -1243,7 +1245,7 @@ function askVerdict(id) {
     l.append(c, t); return l;
   }));
   const no = () => [...$('cardList').querySelectorAll('input:not(:checked)')].map((c) => c.value);
-  const count = () => { const n = p.used.length - no().length; $('decideText').textContent = `使ったカードは${n}枚。${n < 2 ? '2枚に足りない。' : n === 3 ? '3枚全部で芸術点+1。' : ''}`; };
+  const count = () => { const n = p.used.length - no().length; $('decideText').textContent = `使ったカードは${n}枚。${n < 2 ? '2枚に足りない。' : n === 3 ? '3枚とも認めると、芸術点+1。' : ''}`; };
   $('cardList').onchange = count; count();
   const first = !p.verdict, send = (v, need) => decided({ a: 'judge', who: id, v, no: no(), need });
   box.className = 'choices two';
@@ -1374,7 +1376,7 @@ document.addEventListener('click', (e) => {
   if (e.detail > 1 && e.target.closest('[data-once]')) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 
-/* タイマー。ボスだけが動かし、全員に同じ残り時間を出す */
+/* タイマー。ボスが動かし（考える時間を終えるのは、番の下っ端）、全員に同じ残り時間を出す */
 let left = 60000, end = 0, ticking = 0;
 function paintTimer() {
   const s = Math.ceil(left / 1000), step = S.step, over = step === 'talk' && s === 0, full = { wait: REST, talk: TALK }[step] || S.think || TALK;
@@ -1386,10 +1388,10 @@ function paintTimer() {
   $('timer').classList.toggle('pause', step === 'wait' || (step === 'think' && S.think > 0));
   $('timer').classList.toggle('running', !!ticking);
   $('startBtn').disabled = over || !S.turn;
-  $('endBtn').hidden = !['think', 'talk'].includes(step); $('endBtn').disabled = over || !S.turn;
+  $('readyBox').hidden = !(step === 'think' && S.turn === me.id);
+  $('endBtn').hidden = step !== 'talk'; $('endBtn').disabled = over || !S.turn;
   $('rewindBtn').hidden = step === 'ready';
   $('startBtn').textContent = step === 'ready' ? '開始' : step === 'wait' ? 'すぐ始める' : ticking ? '止める' : '再開';
-  $('endBtn').textContent = step === 'think' ? '話す' : '終わり';
   $('rewindBtn').textContent = step === 'wait' ? '待つ' : '戻す';
 }
 // 参加者の画面も、ホストの知らせを待たずに次の段階へ進む。ずれは次の知らせで直る
@@ -1411,6 +1413,7 @@ function syncTimer() {
 }
 $('startBtn').addEventListener('click', () => doIt({ a: 'go' }));
 $('endBtn').addEventListener('click', () => doIt({ a: 'end' }));
+$('readyBtn').addEventListener('click', () => doIt({ a: 'ready' }));
 $('rewindBtn').addEventListener('click', () => doIt({ a: 'rewind' }));
 
 /* 確認してから行う操作 */
