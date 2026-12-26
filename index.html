@@ -341,7 +341,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
     <circle cx="-92" cy="-8" r="9" fill="var(--eye,var(--ink))"/>
   </g>
   <g id="boss">
-    <path fill="currentColor" d="M-150 262Q-150 70-60 50H60Q150 70 150 262ZM-62-40Q-66 60 0 64 66 60 62-40ZM-118-38Q0-66 118-38 100-16 0-22-100-16-118-38ZM-70-46Q-72-128-26-122 0-108 26-122 72-128 70-46Z"/>
+    <path fill="currentColor" d="M-150 262Q-150 70-60 50H60Q150 70 150 262Z"/><path fill="currentColor" d="M-62-40Q-66 60 0 64 66 60 62-40ZM-118-38Q0-66 118-38 100-16 0-22-100-16-118-38ZM-70-46Q-72-128-26-122 0-108 26-122 72-128 70-46Z"/>
     <path fill="var(--paper)" d="M-38 50L-12 118-8 64ZM38 50L12 118 8 64ZM-32 6h23v6h-23zM9 6h23v6H9z"/>
   </g>
   <g id="knife">
@@ -576,10 +576,7 @@ const CARDS = {
     'ボスの似顔絵Tシャツを、親戚しか着てくれない',
     '組の名刺が真っ黒で、名前が読めない',
     'ボスのサインが、ただの丸に見える',
-    '敵の組にだけ、かっこいいテーマ曲がある',
     '組のホームページが、10年前から工事中',
-    'ボスの自撮りに、いつも指が写り込む',
-    'ボスの決めゼリフが、毎回すべる',
     '組の求人に、応募が1件も来ない',
     'ボスが若者の言葉を使うと、その場が静まり返る',
     'ボスより、ボスの猫のほうが人気がある',
@@ -595,6 +592,7 @@ const CARDS = {
   ],
   neta: [
     '実は、ボスの娘と付き合っている',
+    '実は、ボスの愛人',
     '実は、ボスの生き別れの兄弟',
     '実は、敵の組のスパイだった',
     '昨日、ボスのプリンを食べた',
@@ -615,7 +613,7 @@ const CARDS = {
     '映画の最終回のように、別れを告げる',
     'ポートフォリオ提示: 画面共有で自分の作品を1つ見せる',
     '効果音: 自分の口で効果音をつけながら話す',
-    'スロー再生: 決めの一言をスローモーションで言う',
+    'たらい回し: 「〇〇って、こいつが言ってました」と、誰かのせいにしてから話す',
   ],
   shibari: [
     '横文字は禁止',
@@ -626,7 +624,6 @@ const CARDS = {
     '20秒で終わらせる',
     '質問の形だけで話す',
     '「例えば」を3回使う',
-    'たらい回し: 「〇〇って、こいつが言ってました」と、誰かのせいにしてから話す',
     '実際にやった仕事を1つ、証拠として話す',
     'ボスを「お母さん」と呼ぶ',
     '一文ごとに「命だけは！」をはさむ',
@@ -636,7 +633,6 @@ const CARDS = {
     'ロボットのように話す',
     '一文ごとに、悪役っぽく「フハハハ」と笑う',
     '「できます」と言ってはいけない',
-    '息継ぎをしたら、そこで終了',
     '最近やらかした失敗を1つ白状してから話す',
   ],
 };
@@ -654,7 +650,7 @@ function shuffled(n) {
   return a;
 }
 // 部屋の状態。ホストの画面だけが持ち、参加者の操作もホストがここで処理する
-const MAX = 20; // 縛りカードが20枚なので、1人1枚ずつ持てる人数まで
+const MAX = 20;
 const REST = 10000, TALK = 60000; // 判定から次の人までと、話す時間
 const after = (step, think) => (step !== 'think' && think ? ['think', think] : ['talk', TALK]);
 // 番の中の段階。ready=ボスの開始待ち → think=考える → talk=話す。2人目からは ready の代わりに wait（10秒）
@@ -678,9 +674,12 @@ const clean = (v, max) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ')
 // 上から n 枚引いてから、手元にあったカードを山札のばらばらの位置に戻す
 function swap(r, owner, kind, n) {
   const deck = r.deck[kind], old = owner[kind];
-  if (deck.length < n) return; // 満員で山札が空なら、今のカードのまま
+  if (deck.length < n) { // 人数がカードより多くて山札が空のとき。持っている人は今のカードのまま、まだの人は誰かと同じカードになる
+    if (!old.length) owner[kind] = [rand(CARDS[kind].length)];
+    return;
+  }
   owner[kind] = deck.splice(0, n);
-  old.forEach((c) => deck.splice(rand(deck.length + 1), 0, c));
+  old.filter((c) => !r.players.some((p) => p !== owner && p[kind]?.includes(c))).forEach((c) => deck.splice(rand(deck.length + 1), 0, c));
 }
 // 悩みを1枚だけ引き直す
 function swapNeed(r, i) {
@@ -803,13 +802,13 @@ function act(r, id, m, host, now) {
 function view(r, now) {
   return { players: r.players, boss: r.boss, turn: r.turn, last: r.last, mvp: r.mvp, needs: r.needs, think: r.think, step: r.step, timer: { left: timeLeft(r, now), on: r.timer.end > now } };
 }
-// 保存データが壊れていないか（全カードが1枚ずつ、手札の枚数）
+// 保存データが壊れていないか（どのカードも、山札に1枚あるか誰かが持っている）
 function valid(r) {
   try {
     return Array.isArray(r.gone) && [r.boss, r.turn, r.last, r.mvp].every((v) => typeof v === 'string') && typeof r.timer.left === 'number' && Number.isInteger(r.think) && ['ready', 'wait', 'think', 'talk'].includes(r.step) && [0, 2].includes(r.needs.length)
       && r.players.every((p) => typeof p.name === 'string' && typeof p.score === 'number' && typeof p.verdict === 'string' && Array.isArray(p.used) && Array.isArray(p.no) && p.neta.length < 2 && p.shibari.length < 2)
       && Object.keys(CARDS).every((k) => {
-        const all = [...r.deck[k], ...(k === 'needs' ? r.needs : r.players.flatMap((p) => p[k]))].sort((a, b) => a - b);
+        const held = new Set(k === 'needs' ? r.needs : r.players.flatMap((p) => p[k])), all = [...r.deck[k], ...held].sort((a, b) => a - b);
         return all.length === CARDS[k].length && all.every((v, i) => v === i);
       });
   } catch { return false; }
