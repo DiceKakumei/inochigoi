@@ -328,8 +328,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
   .played span{flex:1 1 9em}
   .two .choice{font-size:21px}
   .timer .go{min-width:98px;min-height:48px;padding-inline:12px}
-  #endBtn.go{font-size:16px;line-height:1.3;word-break:keep-all}
-  #endBtn.go+#rewindBtn{display:none}
+  #readyBtn{font-size:16px;line-height:1.3;word-break:keep-all}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -489,7 +488,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
     <ol>
       <li>くじで1人をボスに決める。</li>
       <li>ボスは悩みのカードを2枚引いて読み上げる。</li>
-      <li>番が来たら、まずシンキングタイム。長さはホストが「部屋」の画面で決める。考えがまとまったら、ボスが途中で終えて話す時間に進められる。</li>
+      <li>番が来たら、まずシンキングタイム。長さはホストが「部屋」の画面で決める。考えがまとまったら、番の人が「シンキング終了」を押して、すぐ話し始めてもいい。</li>
       <li>続けて1分で命乞いをする。3枚のうち2枚以上を使う。組み合わせは自由。ネタと縛りは、話し始めるまでに1ラウンド1回だけ引き直せる。</li>
       <li>1人終わるごとに、ボスは本当に使えたカードを確かめ、許すか刺身（処刑）にするかを選ぶ。何人刺身にしてもよい。許したら、解決した悩みを引き直す。両方でもよい。</li>
       <li>判定の10秒後に、次の人の番が自動で始まる。たらい回しなどで気が変わったら、ボスは済んだ人の判定も変えられる。</li>
@@ -519,6 +518,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
   <div class="clock"><h2 id="t-timer"></h2><output id="clock" aria-live="off">1:00</output></div>
   <div class="track" aria-hidden="true"><div class="swim" id="swim"><svg viewBox="-134 -90 262 142"><use href="#carp"/></svg></div><svg class="knife" viewBox="0 0 150 60"><use href="#knife"/></svg></div>
   <div class="btns" id="timerBtns"><button type="button" class="go" id="startBtn">開始</button><button type="button" class="text-btn" id="endBtn">終わり</button><button type="button" class="text-btn" id="rewindBtn">戻す</button></div>
+  <div class="btns" id="readyBox"><button type="button" class="go" id="readyBtn" data-once>シンキング<wbr>終了</button></div>
 </section>
 
 <dialog id="decide" aria-labelledby="t-decide">
@@ -764,10 +764,8 @@ function act(r, id, m, host, now) {
   if (m.a === 'turn' && lead && ['ready', 'wait'].includes(r.step) && speakers(r).some((q) => q.id === m.who && !q.verdict)) {
     r.turn = m.who;
   }
-  if (m.a === 'end' && lead && r.turn) { // 考える時間なら話す時間へ、話す時間なら判定へ
-    if (r.step === 'think') setStep(r, 'talk', now);
-    else if (r.step === 'talk') r.timer = { left: 0, end: 0 };
-  }
+  if (m.a === 'ready' && r.turn === id && r.step === 'think') setStep(r, 'talk', now); // 考える時間を終えるのは、番の下っ端だけ
+  if (m.a === 'end' && lead && r.turn && r.step === 'talk') r.timer = { left: 0, end: 0 };
   if (m.a === 'judge' && lead && ['ok', 'sashimi'].includes(m.v)) {
     const q = speakers(r).find((s) => s.id === m.who);
     if (q && (q.verdict || r.turn === q.id)) { // 済んだ人は、判定の変更だけ
@@ -1378,7 +1376,7 @@ document.addEventListener('click', (e) => {
   if (e.detail > 1 && e.target.closest('[data-once]')) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 
-/* タイマー。ボスだけが動かし、全員に同じ残り時間を出す */
+/* タイマー。ボスが動かし（考える時間を終えるのは、番の下っ端）、全員に同じ残り時間を出す */
 let left = 60000, end = 0, ticking = 0;
 function paintTimer() {
   const s = Math.ceil(left / 1000), step = S.step, over = step === 'talk' && s === 0, full = { wait: REST, talk: TALK }[step] || S.think || TALK;
@@ -1390,11 +1388,10 @@ function paintTimer() {
   $('timer').classList.toggle('pause', step === 'wait' || (step === 'think' && S.think > 0));
   $('timer').classList.toggle('running', !!ticking);
   $('startBtn').disabled = over || !S.turn;
-  $('endBtn').hidden = !['think', 'talk'].includes(step); $('endBtn').disabled = over || !S.turn;
+  $('readyBox').hidden = !(step === 'think' && S.turn === me.id);
+  $('endBtn').hidden = step !== 'talk'; $('endBtn').disabled = over || !S.turn;
   $('rewindBtn').hidden = step === 'ready';
   $('startBtn').textContent = step === 'ready' ? '開始' : step === 'wait' ? 'すぐ始める' : ticking ? '止める' : '再開';
-  $('endBtn').innerHTML = step === 'think' ? 'シンキング<wbr>終了' : '終わり';
-  $('endBtn').className = step === 'think' ? 'go' : 'text-btn'; $('startBtn').className = step === 'think' ? 'text-btn' : 'go'; // 考える時間は、終えるほうを大きく出す
   $('rewindBtn').textContent = step === 'wait' ? '待つ' : '戻す';
 }
 // 参加者の画面も、ホストの知らせを待たずに次の段階へ進む。ずれは次の知らせで直る
@@ -1416,6 +1413,7 @@ function syncTimer() {
 }
 $('startBtn').addEventListener('click', () => doIt({ a: 'go' }));
 $('endBtn').addEventListener('click', () => doIt({ a: 'end' }));
+$('readyBtn').addEventListener('click', () => doIt({ a: 'ready' }));
 $('rewindBtn').addEventListener('click', () => doIt({ a: 'rewind' }));
 
 /* 確認してから行う操作 */
