@@ -500,7 +500,7 @@ dialog .choices.two{grid-template-columns:1fr 1fr}
       <table><tbody>
         <tr><th scope="row">生き残り</th><td>+1</td></tr>
         <tr><th scope="row">MVP</th><td>+1</td></tr>
-        <tr><th scope="row">芸術点<br>3枚全部使った</th><td>+1</td></tr>
+        <tr><th scope="row">芸術点<br>ボスが3枚とも認めた</th><td>+1</td></tr>
       </tbody></table>
       <p>1ラウンド最高3点。点数は自動で数える。</p></div>
   </div>
@@ -700,8 +700,10 @@ function phase(r, left) {
 }
 // ボスが認めたカード。認めなかったカードは、使っていないのと同じ扱い
 const played = (p) => p.used.filter((k) => !p.no.includes(k));
+// 芸術点は、判定でボスが3枚とも認めたときだけ
+const art = (p) => !!p.verdict && played(p).length === 3;
 // 前のラウンドまでの点 + 今のラウンドの点（芸術点・生き残り・MVP）
-const points = (r, p) => p.score + (played(p).length === 3) + (p.verdict === 'ok') + (r.mvp === p.id);
+const points = (r, p) => p.score + art(p) + (p.verdict === 'ok') + (r.mvp === p.id);
 // カードを使えるか。最初の人が始まる前だけは、先にカードを使った人の番になる
 const canUse = (r, p) => !!r.boss && p.id !== r.boss && !p.verdict && !r.mvp && (r.turn === p.id || (r.step === 'ready' && !r.players.find((q) => q.id === r.turn)?.used.length));
 // ネタと縛りの引き直し。1ラウンドに1回、自分が話し始めるまで
@@ -1121,11 +1123,11 @@ function renderUse() {
     miss ? `あと${miss}枚で手札がそろう。`
     : !S.boss ? '先にボスを決める。決まると、カードを使える。'
     : S.boss === p.id ? '今はあなたがボス。手札は次のラウンドから使う。'
-    : p.verdict === 'ok' ? '許された。生き残りで+1。'
-    : p.verdict ? '刺身になった。次のラウンドで復活する。'
+    : p.verdict === 'ok' ? `許された。生き残りで+1${art(p) ? '、芸術点で+1' : ''}。`
+    : p.verdict ? `刺身になった。${art(p) ? '芸術点で+1。' : ''}次のラウンドで復活する。`
     : !free ? `今は${turn}の番。`
-    : n === 3 ? '3枚全部使った。芸術点+1。'
-    : n === 2 ? '2枚使った。もう1枚使うと芸術点+1。'
+    : n === 3 ? '3枚全部使った。ボスが3枚とも認めたら、芸術点+1。'
+    : n === 2 ? '2枚使った。3枚使い、ボスが全部認めたら、芸術点+1。'
     : n === 1 ? '1枚使った。あと1枚は使う。'
     : '自分の番に、使うカードの「使う」を押す。';
 }
@@ -1243,7 +1245,7 @@ function askVerdict(id) {
     l.append(c, t); return l;
   }));
   const no = () => [...$('cardList').querySelectorAll('input:not(:checked)')].map((c) => c.value);
-  const count = () => { const n = p.used.length - no().length; $('decideText').textContent = `使ったカードは${n}枚。${n < 2 ? '2枚に足りない。' : n === 3 ? '3枚全部で芸術点+1。' : ''}`; };
+  const count = () => { const n = p.used.length - no().length; $('decideText').textContent = `使ったカードは${n}枚。${n < 2 ? '2枚に足りない。' : n === 3 ? '3枚とも認めると、芸術点+1。' : ''}`; };
   $('cardList').onchange = count; count();
   const first = !p.verdict, send = (v, need) => decided({ a: 'judge', who: id, v, no: no(), need });
   box.className = 'choices two';
